@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>計算機</title>
+  <style>
+    :root {
+      --bg-dark: #0f1117;
+      --bg-card: #1a1d27;
+      --bg-bubble-user: #4f46e5;
+      --bg-bubble-ai: #242836;
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --accent: #818cf8;
+      --border: #2e3345;
+      --danger-bg: #3b141a;
+      --danger-border: #f87171;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg-dark); color: var(--text-main); height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+
+    /* 計算機偽裝 */
+    #calc-screen {
+      position: fixed; inset: 0; background: #000; z-index: 999;
+      display: flex; flex-direction: column; justify-content: flex-end; padding: 20px;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    #calc-screen.hidden { opacity: 0; pointer-events: none; transform: scale(1.03); }
+    .calc-hint { position: absolute; top: 18px; left: 20px; right: 20px; font-size: 12px; color: #555; text-align: center; }
+    #calc-display { color: #fff; font-size: 64px; font-weight: 300; text-align: right; padding: 12px 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+    .calc-btn { aspect-ratio: 1; border-radius: 50%; border: none; font-size: 28px; background: #333; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; user-select: none; }
+    .calc-btn.gray { background: #a5a5a5; color: #000; font-size: 24px; }
+    .calc-btn.orange { background: #ff9f0a; color: #fff; }
+    .calc-btn.zero { grid-column: span 2; aspect-ratio: auto; border-radius: 40px; justify-content: flex-start; padding-left: 28px; }
+
+    /* 主介面 */
+    #app-container { display: flex; flex-direction: column; height: 100dvh; max-width: 600px; width: 100%; margin: 0 auto; }
+    header { background: var(--bg-card); padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .avatars { display: flex; }
+    .avatar-dot { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 2px solid var(--bg-card); margin-left: -8px; }
+    .avatar-dot:first-child { margin-left: 0; }
+    .room-title { font-size: 15px; font-weight: 600; }
+    .room-sub { font-size: 11px; color: var(--text-muted); }
+    .header-actions { display: flex; gap: 8px; }
+    .icon-btn { background: #262a38; border: 1px solid var(--border); color: var(--text-main); padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+
+    .mood-bar { background: #151822; padding: 8px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; font-size: 12px; }
+    .mood-bar input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .mood-label { min-width: 96px; text-align: center; color: var(--accent); font-weight: 600; }
+
+    /* 高風險求助緩衝卡 */
+    #crisis-banner {
+      display: none; background: var(--danger-bg); border-bottom: 1px solid var(--danger-border);
+      padding: 12px 14px; font-size: 12px; line-height: 1.5; color: #fecaca;
+    }
+    .crisis-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 4px; }
+    .crisis-close { background: none; border: none; color: #fecaca; font-size: 16px; cursor: pointer; }
+
+    /* 近期特殊日期提示列 */
+    #event-banner {
+      display: none; background: #17212b; border-bottom: 1px solid #2b4257;
+      padding: 8px 14px; font-size: 12px; color: #bae6fd; gap: 8px; align-items: center;
+    }
+    .event-tag { background: rgba(56, 189, 248, 0.2); color: #7dd3fc; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .event-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    #memory-banner { background: linear-gradient(135deg, #23273a 0%, #1c1f2e 100%); border-bottom: 1px solid #373d57; padding: 10px 14px; font-size: 12px; display: none; align-items: center; justify-content: space-between; gap: 10px; }
+    .memory-badge { background: rgba(129, 140, 248, 0.2); color: #a5b4fc; padding: 2px 7px; border-radius: 6px; font-weight: 600; font-size: 11px; white-space: nowrap; }
+    .memory-preview { color: #d1d5db; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .memory-btn { background: var(--accent); color: #0f1117; border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+
+    #chat-box { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    .date-divider { text-align: center; font-size: 11px; color: var(--text-muted); margin: 4px 0; }
+    .system-error {
+      align-self: center; max-width: 94%; background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(248, 113, 113, 0.45); color: #fecaca;
+      padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 1.5;
+    }
+    .msg-row { display: flex; gap: 10px; max-width: 86%; animation: popIn 0.25s ease; }
+    .msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
+    @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .msg-avatar { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .msg-content { display: flex; flex-direction: column; gap: 4px; }
+    .msg-sender { font-size: 11px; color: var(--text-muted); padding-left: 4px; }
+    .msg-bubble { background: var(--bg-bubble-ai); padding: 10px 14px; border-radius: 16px; border-top-left-radius: 4px; font-size: 14px; line-height: 1.5; word-break: break-word; }
+    .msg-row.user .msg-bubble { background: var(--bg-bubble-user); border-radius: 16px; border-top-right-radius: 4px; color: #fff; }
+    .msg-photo { max-width: 240px; max-height: 260px; border-radius: 12px; object-fit: cover; display: block; border: 1px solid rgba(255,255,255,0.12); }
+    .msg-time { font-size: 10px; color: #6b7280; align-self: flex-end; padding: 0 4px; }
+
+    #typing-indicator { padding: 6px 16px; font-size: 12px; color: var(--accent); min-height: 26px; display: flex; align-items: center; gap: 6px; }
+    .dots span { display: inline-block; width: 4px; height: 4px; background: var(--accent); border-radius: 50%; animation: blink 1.2s infinite; }
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+
+    /* 待送出照片預覽條 */
+    #photo-preview-bar {
+      display: none; background: #141722; border-top: 1px solid var(--border);
+      padding: 8px 12px; align-items: center; justify-content: space-between; gap: 10px; font-size: 12px;
+    }
+    .photo-preview-left { display: flex; align-items: center; gap: 10px; }
+    #photo-preview-thumb { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+    .photo-remove-btn { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: none; border-radius: 8px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+
+    footer { background: var(--bg-card); padding: 10px 12px; border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: flex-end; }
+    #photo-btn { background: #262a38; border: 1px solid var(--border); color: var(--text-main); border-radius: 50%; width: 40px; height: 40px; font-size: 17px; cursor: pointer; flex-shrink: 0; }
+    #user-input { flex: 1; background: #11131b; border: 1px solid var(--border); color: var(--text-main); border-radius: 18px; padding: 10px 14px; font-size: 14px; resize: none; max-height: 100px; outline: none; line-height: 1.4; }
+    #send-btn { background: var(--accent); color: #0f1117; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 16px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+
+    /* 彈窗 */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: 500; display: none; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; width: 100%; max-width: 460px; max-height: 86dvh; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; }
+    .modal-header h3 { font-size: 16px; }
+    .close-btn { background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; }
+    .field-group { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+    .field-group input, .field-group textarea { background: #11131b; border: 1px solid var(--border); color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+    .field-hint { font-size: 11px; color: var(--text-muted); }
+    .label-row { display: flex; justify-content: space-between; align-items: center; }
+    .mini-link { background: none; border: none; color: var(--accent); font-size: 11px; cursor: pointer; text-decoration: underline; }
+    .persona-box { background: #12151f; border: 1px solid #2c3246; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .persona-row { display: grid; grid-template-columns: 64px 1fr; gap: 8px; }
+    .event-editor { background: #12151f; border: 1px solid #2c3246; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .event-add-row { display: grid; grid-template-columns: 104px 1fr auto; gap: 6px; }
+    .event-list { display: flex; flex-direction: column; gap: 6px; }
+    .event-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #191d2b; padding: 6px 10px; border-radius: 8px; font-size: 12px; }
+    .event-del { background: none; border: none; color: #f87171; cursor: pointer; font-size: 14px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .btn-primary { background: var(--accent); color: #0f1117; border: none; padding: 10px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .btn-secondary { background: #262a38; color: var(--text-main); border: 1px solid var(--border); padding: 9px; border-radius: 10px; cursor: pointer; font-size: 12px; }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 8px; border-radius: 10px; cursor: pointer; font-size: 12px; }
+    .capsule-box { background: #12151f; border: 1px solid #2c3246; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5; }
+    .capsule-comment { background: rgba(129, 140, 248, 0.12); border-left: 3px solid var(--accent); padding: 8px 10px; border-radius: 6px; font-size: 12px; color: #e0e7ff; }
+
+    /* 手機與桌機都不撐爆、圓鍵不變扁的計算機 CSS */
+    #calc-screen {
+      align-items: center;
+      justify-content: flex-end;
+      padding: clamp(12px, 3vh, 24px) 16px;
+    }
+
+    #calc-screen .calc-hint,
+    #calc-screen #calc-display,
+    #calc-screen .calc-grid {
+      width: 100%;
+      max-width: 420px;
+    }
+
+    #calc-display {
+      font-size: clamp(36px, 7vh, 64px);
+      line-height: 1.1;
+      padding: 8px 12px;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(8px, 1.4vh, 12px);
+      max-height: min(68dvh, 520px);
+      margin-bottom: 0;
+    }
+
+    .calc-btn {
+      width: 100%;
+      height: auto;
+      max-height: none;
+      aspect-ratio: 1 / 1;
+      border-radius: 9999px;
+      font-size: clamp(20px, 3.2vh, 28px);
+    }
+
+    .calc-btn.gray {
+      font-size: clamp(18px, 2.8vh, 24px);
+    }
+
+    .calc-btn.zero {
+      grid-column: span 2;
+      aspect-ratio: auto;
+      height: 100%;
+      border-radius: 9999px;
+      justify-content: flex-start;
+      padding-left: clamp(20px, 5vw, 28px);
+    }
+
+    /* 矮螢幕或手機橫放時，改用列高控制避免整組被切掉 */
+    @media (max-height: 540px) {
+      #calc-screen {
+        justify-content: center;
+        gap: 8px;
+      }
+
+      #calc-display {
+        font-size: 32px;
+        padding: 4px 10px;
+      }
+
+      .calc-grid {
+        grid-auto-rows: 54px;
+        max-height: none;
+        gap: 8px;
+      }
+
+      .calc-btn {
+        aspect-ratio: auto;
+        height: 54px;
+        border-radius: 16px;
+        font-size: 20px;
+      }
+
+      .calc-btn.zero {
+        height: 54px;
+        border-radius: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 偽裝計算機 -->
+  <div id="calc-screen">
+    <div class="calc-hint">輸入解鎖密碼後按 <b>=</b>（預設 <b>1314</b>，可於設定修改）</div>
+    <div id="calc-display">0</div>
+    <div class="calc-grid">
+      <button class="calc-btn gray" onclick="calcAction('AC')">AC</button>
+      <button class="calc-btn gray" onclick="calcAction('±')">±</button>
+      <button class="calc-btn gray" onclick="calcAction('%')">%</button>
+      <button class="calc-btn orange" onclick="calcOp('/')">÷</button>
+      <button class="calc-btn" onclick="calcNum('7')">7</button>
+      <button class="calc-btn" onclick="calcNum('8')">8</button>
+      <button class="calc-btn" onclick="calcNum('9')">9</button>
+      <button class="calc-btn orange" onclick="calcOp('*')">×</button>
+      <button class="calc-btn" onclick="calcNum('4')">4</button>
+      <button class="calc-btn" onclick="calcNum('5')">5</button>
+      <button class="calc-btn" onclick="calcNum('6')">6</button>
+      <button class="calc-btn orange" onclick="calcOp('-')">−</button>
+      <button class="calc-btn" onclick="calcNum('1')">1</button>
+      <button class="calc-btn" onclick="calcNum('2')">2</button>
+      <button class="calc-btn" onclick="calcNum('3')">3</button>
+      <button class="calc-btn orange" onclick="calcOp('+')">+</button>
+      <button class="calc-btn zero" onclick="calcNum('0')">0</button>
+      <button class="calc-btn" onclick="calcNum('.')">.</button>
+      <button class="calc-btn orange" onclick="calcEqual()">=</button>
+    </div>
+  </div>
+
+  <!-- 主介面 -->
+  <div id="app-container">
+    <header>
+      <div class="header-left">
+        <div class="avatars" id="header-avatars"></div>
+        <div>
+          <div class="room-title" id="room-title-text">深夜秘密小群組 (4)</div>
+          <div class="room-sub" id="room-count-sub">永久本機儲存 · 0 筆歷史</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="openSettings()">⚙️ 設定</button>
+        <button class="icon-btn" onclick="lockApp()">🔒 偽裝</button>
+      </div>
+    </header>
+
+    <div class="mood-bar">
+      <span>純拍拍</span>
+      <input type="range" id="mood-slider" min="1" max="3" value="1" oninput="updateMoodLabel()" />
+      <span>理性拆解</span>
+      <span class="mood-label" id="mood-text">100% 護短順毛</span>
+    </div>
+
+    <!-- 高風險求助緩衝卡 -->
+    <div id="crisis-banner">
+      <div class="crisis-top">
+        <span>你不需要獨自承受這些念頭</span>
+        <button class="crisis-close" onclick="closeCrisisBanner()">✕</button>
+      </div>
+      <div>AI 群組無法提供醫療或危機救援。請考慮聯繫當地心理危機專線、身心科或諮商專業人員，或尋求身邊信任的人與當地緊急醫療服務協助。</div>
+    </div>
+
+    <!-- 近期特殊日期提示列 -->
+    <div id="event-banner">
+      <span class="event-tag">📌 近期節點</span>
+      <span class="event-text" id="event-banner-text"></span>
+    </div>
+
+    <div id="memory-banner">
+      <span class="memory-badge">🕰️ 那年今日</span>
+      <span class="memory-preview" id="memory-preview-text"></span>
+      <button class="memory-btn" onclick="openMemoryModal()">打開回顧</button>
+    </div>
+
+    <div id="chat-box"></div>
+    <div id="typing-indicator"></div>
+
+    <!-- 待送出照片預覽條 -->
+    <div id="photo-preview-bar">
+      <div class="photo-preview-left">
+        <img id="photo-preview-thumb" alt="預覽縮圖" />
+        <span id="photo-preview-info">已壓縮完成</span>
+      </div>
+      <button type="button" class="photo-remove-btn" onclick="clearPendingPhoto()">✕ 移除</button>
+    </div>
+
+    <footer>
+      <button type="button" id="photo-btn" onclick="document.getElementById('photo-input').click()" title="傳照片">📷</button>
+      <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="handlePhotoSelect(event)" />
+      <textarea id="user-input" rows="1" placeholder="把心事或照片丟進來，這裡沒有外人…" onkeydown="handleKey(event)"></textarea>
+      <button id="send-btn" onclick="sendMessage()">↑</button>
+    </footer>
+  </div>
+
+  <!-- 那年今日視窗 -->
+  <div class="modal-backdrop" id="memory-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🕰️ 歷年同日回顧（永久留存）</h3>
+        <button class="close-btn" onclick="closeModal('memory-modal')">✕</button>
+      </div>
+      <div id="memory-list"></div>
+      <button class="btn-primary" onclick="bringMemoryToChat()">把這段回憶拉回群組繼續聊</button>
+    </div>
+  </div>
+
+  <!-- 設定視窗 -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚙️ 角色、密碼與永久備份</h3>
+        <button class="close-btn" onclick="closeModal('settings-modal')">✕</button>
+      </div>
+
+      <div class="field-group">
+        <label>我的暱稱／代號（選填，建議用代號）：</label>
+        <input type="text" id="set-username" placeholder="例如：小A、阿君（留空則不指定）" />
+      </div>
+
+      <div class="field-group">
+        <label>群組名稱：</label>
+        <input type="text" id="set-room-name" />
+      </div>
+
+      <div class="field-group">
+        <label>計算機解鎖密碼（純數字，預設 1314）：</label>
+        <input type="text" id="set-pin" inputmode="numeric" />
+      </div>
+
+      <div class="field-group">
+        <label>特殊日期／活動清單（選填，接 API 時只帶近期節點）：</label>
+        <div class="event-editor">
+          <div class="event-add-row">
+            <input type="text" id="ev-date" placeholder="MM-DD 或 YYYY-MM-DD" />
+            <input type="text" id="ev-title" placeholder="例如：績效考核、旅遊出發" />
+            <button type="button" class="icon-btn" onclick="addEventItem()">新增</button>
+          </div>
+          <div class="event-list" id="event-list"></div>
+          <span class="field-hint">只記你主動想被接住的節點，避免寫入敏感個資。</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="label-row">
+          <label>自訂 3 位死黨（名稱 / 頭像 / 說話風格）：</label>
+          <button type="button" class="mini-link" onclick="resetDefaultPersonas()">套用 Pooki 風預設死黨</button>
+        </div>
+        <div class="persona-box">
+          <div class="persona-row">
+            <input type="text" id="p1-avatar" maxlength="4" placeholder="🐻" />
+            <input type="text" id="p1-name" placeholder="死黨 1 名稱" />
+          </div>
+          <textarea id="p1-style" rows="3" placeholder="說話風格"></textarea>
+        </div>
+        <div class="persona-box">
+          <div class="persona-row">
+            <input type="text" id="p2-avatar" maxlength="4" placeholder="🦊" />
+            <input type="text" id="p2-name" placeholder="死黨 2 名稱" />
+          </div>
+          <textarea id="p2-style" rows="3" placeholder="說話風格"></textarea>
+        </div>
+        <div class="persona-box">
+          <div class="persona-row">
+            <input type="text" id="p3-avatar" maxlength="4" placeholder="🦉" />
+            <input type="text" id="p3-name" placeholder="死黨 3 名稱" />
+          </div>
+          <textarea id="p3-style" rows="3" placeholder="說話風格"></textarea>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label>Gemini API Key（選填，留空為離線模擬）：</label>
+        <input type="password" id="set-apikey" placeholder="AIzaSy..." />
+      </div>
+
+      <div class="field-group">
+        <label>模型名稱（可自訂）：</label>
+        <input type="text" id="set-model" placeholder="例如：gemini-flash-latest" />
+        <span class="field-hint">依你帳號在 Google AI Studio 確認可用的型號填寫；留空則用預設值。</span>
+      </div>
+
+      <button class="btn-primary" onclick="saveSettings()">儲存全部設定</button>
+
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="exportBackup()">⬇️ 匯出永久備份檔</button>
+        <button class="btn-secondary" onclick="document.getElementById('import-file').click()">⬆️ 匯入還原備份</button>
+        <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)" />
+      </div>
+
+      <button class="btn-danger" onclick="clearAllHistory()">🗑️ 一鍵清空所有對話紀錄</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_MODEL = "gemini-flash-latest";
+    const DEFAULT_PERSONAS = [
+      {
+        id: "p1",
+        name: "阿澤",
+        avatar: "🐻",
+        color: "#2563eb",
+        style: "像認識十年的超熟青梅竹馬，講話極度口語、用短句（20～40字內），絕不講「我理解你的感受」這種客服腔。永遠無條件偏心我，習慣先拍拍我、幫我順毛，順便問我有沒有吃飽睡好，語氣自然像在傳 LINE。"
+      },
+      {
+        id: "p2",
+        name: "小滿",
+        avatar: "🦊",
+        color: "#db2777",
+        style: "講話直接、超會接梗吐槽的死黨，語氣像台灣女生在私密群組傳 LINE（會用「笑死、傻眼、真的假的、太扯了吧」等自然口癖，但不過度）。習慣接在第一位死黨後面幫腔，一邊幫我罵惹我生氣的人，一邊用幽默逗我笑，不講大道理。"
+      },
+      {
+        id: "p3",
+        name: "老K",
+        avatar: "🦉",
+        color: "#059669",
+        style: "平常在群組潛水、一開口就神補刀的冷面笑匠軍師。講話精簡犀利（15～35字），會接前面兩位的話題做總結或點出荒謬之處，語氣像熟朋友在旁邊喝飲料看戲並挺我到底，絕不用條列式或說教語氣。"
+      }
+    ];
+
+    const CRISIS_PATTERNS = [
+      /想死|不想活|去死|結束生命|自殺|自殘|割腕|跳樓|輕生|活不下去|撐不下去/i
+    ];
+
+    let state = {
+      userName: localStorage.getItem("echo_username") || "",
+      pin: localStorage.getItem("echo_pin") || "1314",
+      roomName: localStorage.getItem("echo_room") || "深夜秘密小群組",
+      apiKey: localStorage.getItem("echo_apikey") || "",
+      model: localStorage.getItem("echo_model") || DEFAULT_MODEL,
+      events: JSON.parse(localStorage.getItem("echo_events") || "[]"),
+      personas: JSON.parse(localStorage.getItem("echo_personas") || "null") || JSON.parse(JSON.stringify(DEFAULT_PERSONAS)),
+      messages: JSON.parse(localStorage.getItem("echo_msgs") || "[]")
+    };
+
+    let draftEvents = [];
+    let pendingPhoto = null;
+
+    function initData() {
+      if (state.messages.length === 0) {
+        const lastYear = new Date();
+        lastYear.setFullYear(lastYear.getFullYear() - 1);
+        const lastYearStr = lastYear.toISOString().slice(0, 10);
+        state.messages = [
+          { id: 1, date: lastYearStr, time: "23:42", sender: "user", text: "今天明明不是我的錯，卻要幫別人收爛攤子，心裡好委屈。" },
+          { id: 2, date: lastYearStr, time: "23:43", sender: "p1", text: "辛苦了，在這裡不用裝懂事，想抱怨什麼都丟出來。" },
+          { id: 3, date: new Date().toISOString().slice(0, 10), time: getNowTime(), sender: "p2", text: "嗨嗨秘密基地開張！今天有什麼鳥事或照片想丟上來，我們都在～" }
+        ];
+        saveMessages();
+      }
+      renderHeader();
+      renderEventBanner();
+      renderMessages();
+      checkAnniversary();
+    }
+
+    function renderHeader() {
+      document.getElementById("room-title-text").innerText = `${state.roomName} (${state.personas.length + 1})`;
+      const datesCount = new Set(state.messages.map(m => m.date)).size;
+      const whoTag = state.userName ? ` · ${state.userName}` : "";
+      document.getElementById("room-count-sub").innerText = `永久本機儲存${whoTag} · ${datesCount} 天紀錄 / ${state.messages.length} 則`;
+      const av = document.getElementById("header-avatars");
+      av.innerHTML = state.personas.map(p => `<div class="avatar-dot" style="background:${p.color};">${escapeHtml(p.avatar)}</div>`).join("");
+    }
+
+    // 計算機
+    let calcCurrent = "0", calcPrev = null, calcOperator = null, calcResetNext = false;
+    function updateCalcDisplay() { document.getElementById("calc-display").innerText = calcCurrent; }
+    function calcNum(num) {
+      if (calcResetNext) { calcCurrent = num === "." ? "0." : num; calcResetNext = false; }
+      else { if (num === "." && calcCurrent.includes(".")) return; calcCurrent = calcCurrent === "0" && num !== "." ? num : calcCurrent + num; }
+      updateCalcDisplay();
+    }
+    function calcAction(act) {
+      if (act === "AC") { calcCurrent = "0"; calcPrev = null; calcOperator = null; }
+      else if (act === "±") { calcCurrent = String(parseFloat(calcCurrent) * -1); }
+      else if (act === "%") { calcCurrent = String(parseFloat(calcCurrent) / 100); }
+      updateCalcDisplay();
+    }
+    function calcOp(op) { calcPrev = parseFloat(calcCurrent); calcOperator = op; calcResetNext = true; }
+    function calcEqual() {
+      if (calcCurrent === state.pin && calcOperator === null) {
+        document.getElementById("calc-screen").classList.add("hidden");
+        calcCurrent = "0"; updateCalcDisplay(); return;
+      }
+      if (calcOperator && calcPrev !== null) {
+        const curr = parseFloat(calcCurrent);
+        let res = calcOperator === "+" ? calcPrev + curr : calcOperator === "-" ? calcPrev - curr : calcOperator === "*" ? calcPrev * curr : (curr === 0 ? "Error" : calcPrev / curr);
+        calcCurrent = typeof res === "number" ? String(Number(res.toFixed(6))) : res;
+        calcOperator = null; calcPrev = null; calcResetNext = true; updateCalcDisplay();
+      }
+    }
+    function lockApp() { document.getElementById("calc-screen").classList.remove("hidden"); }
+
+    function updateMoodLabel() {
+      const val = document.getElementById("mood-slider").value;
+      const map = { "1": "100% 護短順毛", "2": "溫暖＋溫和建議", "3": "清醒理性拆解" };
+      document.getElementById("mood-text").innerText = map[val];
+    }
+    function getNowTime() { return new Date().toTimeString().slice(0, 5); }
+    function saveMessages() {
+      try {
+        localStorage.setItem("echo_msgs", JSON.stringify(state.messages));
+        return true;
+      } catch {
+        alert("本機儲存空間已滿（照片較佔容量）。建議先按「匯出永久備份檔」，再清空舊紀錄。");
+        return false;
+      }
+    }
+    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m])); }
+
+    // 前端縮圖壓縮
+    function compressImageFile(file, maxEdge = 800, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            if (width > maxEdge || height > maxEdge) {
+              if (width >= height) {
+                height = Math.round((height * maxEdge) / width);
+                width = maxEdge;
+              } else {
+                width = Math.round((width * maxEdge) / height);
+                height = maxEdge;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+            const dataUrl = canvas.toDataURL("image/jpeg", quality);
+            const base64 = dataUrl.split(",")[1] || "";
+            const kb = Math.max(1, Math.round((base64.length * 0.75) / 1024));
+            resolve({ dataUrl, mimeType: "image/jpeg", base64, kb });
+          };
+          img.onerror = () => reject(new Error("圖片讀取失敗"));
+          img.src = reader.result;
+        };
+        reader.onerror = () => reject(new Error("檔案讀取失敗"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoSelect(e) {
+      const file = e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      try {
+        pendingPhoto = await compressImageFile(file);
+        document.getElementById("photo-preview-thumb").src = pendingPhoto.dataUrl;
+        document.getElementById("photo-preview-info").innerText = `已壓縮約 ${pendingPhoto.kb} KB（送出時可讓 AI 看圖）`;
+        document.getElementById("photo-preview-bar").style.display = "flex";
+      } catch (err) {
+        alert(err.message || "照片處理失敗");
+      }
+    }
+
+    function clearPendingPhoto() {
+      pendingPhoto = null;
+      document.getElementById("photo-preview-thumb").removeAttribute("src");
+      document.getElementById("photo-preview-bar").style.display = "none";
+    }
+
+    function hasCrisisSignal(text) {
+      return CRISIS_PATTERNS.some(rx => rx.test(text));
+    }
+    function closeCrisisBanner() {
+      document.getElementById("crisis-banner").style.display = "none";
+    }
+
+    // 特殊日期比對（支援 MM-DD 每年重複與 YYYY-MM-DD 指定日）
+    function getUpcomingEvents(withinDays = 3) {
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const matches = [];
+
+      for (const ev of state.events || []) {
+        const d = (ev.date || "").trim();
+        let target = null;
+        if (/^\d{2}-\d{2}$/.test(d)) {
+          const [mm, dd] = d.split("-").map(Number);
+          target = new Date(now.getFullYear(), mm - 1, dd);
+          const diff = Math.round((target - startOfToday) / 86400000);
+          if (diff < 0 && diff >= -withinDays) {
+            matches.push({ ...ev, diff });
+            continue;
+          }
+          if (diff < -withinDays) {
+            target = new Date(now.getFullYear() + 1, mm - 1, dd);
+          }
+        } else if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+          const [yy, mm, dd] = d.split("-").map(Number);
+          target = new Date(yy, mm - 1, dd);
+        }
+        if (!target) continue;
+        const diff = Math.round((target - startOfToday) / 86400000);
+        if (Math.abs(diff) <= withinDays) {
+          matches.push({ ...ev, diff });
+        }
+      }
+      return matches.sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff));
+    }
+
+    function formatDiffLabel(diff) {
+      if (diff === 0) return "今天";
+      if (diff > 0) return `${diff} 天後`;
+      return `${Math.abs(diff)} 天前`;
+    }
+
+    function renderEventBanner() {
+      const banner = document.getElementById("event-banner");
+      const upcoming = getUpcomingEvents(3);
+      if (upcoming.length === 0) {
+        banner.style.display = "none";
+        return;
+      }
+      banner.style.display = "flex";
+      document.getElementById("event-banner-text").innerText = upcoming
+        .map(e => `${formatDiffLabel(e.diff)}：${e.title}`)
+        .join("、");
+    }
+
+    function appendSystemError(message) {
+      const today = new Date().toISOString().slice(0, 10);
+      state.messages.push({ id: Date.now() + Math.random(), date: today, time: getNowTime(), sender: "system_error", text: message });
+      saveMessages();
+      renderMessages();
+    }
+
+    function renderMessages() {
+      const box = document.getElementById("chat-box");
+      box.innerHTML = "";
+      let lastDate = "";
+      state.messages.forEach(m => {
+        if (m.date !== lastDate) {
+          box.innerHTML += `<div class="date-divider">${escapeHtml(m.date)}</div>`;
+          lastDate = m.date;
+        }
+        const row = document.createElement("div");
+        if (m.sender === "system_error") {
+          row.className = "system-error";
+          row.innerText = m.text;
+        } else if (m.sender === "user") {
+          const imgHtml = m.image ? `<img class="msg-photo" src="${m.image}" alt="上傳照片" />` : "";
+          const txtHtml = m.text ? `<div class="msg-bubble">${escapeHtml(m.text)}</div>` : "";
+          row.className = "msg-row user";
+          row.innerHTML = `<div class="msg-content">${imgHtml}${txtHtml}</div><span class="msg-time">${m.time}</span>`;
+        } else {
+          const p = state.personas.find(x => x.id === m.sender) || state.personas[0];
+          row.className = "msg-row ai";
+          row.innerHTML = `<div class="msg-avatar" style="background:${p.color};">${escapeHtml(p.avatar)}</div><div class="msg-content"><div class="msg-sender">${escapeHtml(p.name)}</div><div class="msg-bubble">${escapeHtml(m.text)}</div></div><span class="msg-time">${m.time}</span>`;
+        }
+        box.appendChild(row);
+      });
+      box.scrollTop = box.scrollHeight;
+      renderHeader();
+    }
+
+    function handleKey(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+
+    async function sendMessage() {
+      const input = document.getElementById("user-input");
+      const text = input.value.trim();
+      const photoToSend = pendingPhoto;
+      if (!text && !photoToSend) return;
+
+      input.value = "";
+      clearPendingPhoto();
+
+      if (text && hasCrisisSignal(text)) {
+        document.getElementById("crisis-banner").style.display = "block";
+      }
+
+      const today = new Date().toISOString().slice(0, 10);
+      const userMsg = { id: Date.now(), date: today, time: getNowTime(), sender: "user", text };
+      if (photoToSend) {
+        userMsg.image = photoToSend.dataUrl;
+        userMsg.imageMime = photoToSend.mimeType;
+      }
+      state.messages.push(userMsg);
+      saveMessages();
+      renderMessages();
+
+      const mood = document.getElementById("mood-slider").value;
+      const replies = state.apiKey ? await fetchRealAIReply(text, mood, photoToSend) : generateSimulatedReply(mood, Boolean(photoToSend));
+
+      for (const rep of replies) {
+        const p = state.personas.find(x => x.id === rep.sender) || state.personas[0];
+        document.getElementById("typing-indicator").innerHTML = `${escapeHtml(p.name)} 正在輸入中 <span class="dots"><span></span><span></span><span></span></span>`;
+        await new Promise(r => setTimeout(r, 900 + Math.random() * 650));
+        document.getElementById("typing-indicator").innerHTML = "";
+        state.messages.push({ id: Date.now() + Math.random(), date: today, time: getNowTime(), sender: p.id, text: rep.text });
+        saveMessages();
+        renderMessages();
+      }
+    }
+
+    function generateSimulatedReply(mood, hasPhoto) {
+      const [p1, p2, p3] = state.personas;
+      const who = state.userName ? `${state.userName}，` : "";
+      if (hasPhoto) {
+        return [
+          { sender: p1.id, text: `${who}這張照片拍得很有感耶，想先聽你想說什麼。` },
+          { sender: p2.id, text: `笑死，照片一丟出來我整個好奇心爆棚！` },
+          { sender: p3.id, text: `若要讓死黨真的看懂畫面內容，記得在設定填 Gemini API Key。` }
+        ];
+      }
+      if (mood === "1") {
+        return [
+          { sender: p1.id, text: `${who}先深呼吸一口氣，我在這～你已經很努力了，不用急著檢討自己。` },
+          { sender: p2.id, text: `真的假的太扯了吧！換作是我當場就翻白眼了，今晚去吃點好的消氣！` },
+          { sender: p3.id, text: `附議樓上，先把雜音關掉，現在你的心情最大。` }
+        ];
+      }
+      return [
+        { sender: p2.id, text: `傻眼，這件事聽起來真的很讓人火大耶！` },
+        { sender: p1.id, text: `${who}先讓情緒落下來，等你喝口水我們再一起看怎麼辦。` },
+        { sender: p3.id, text: `下次直接把界線畫清楚，別再幫別人免費扛責任了。` }
+      ];
+    }
+
+    function buildFriendlyApiError(status, detail, modelName) {
+      if (status === 400 || status === 401 || status === 403) {
+        return `[API 錯誤 ${status}] 金鑰無效或權限不足。請到 Google AI Studio 確認 API Key 是否正確、已啟用專案且未受限制。（詳情：${detail}）`;
+      }
+      if (status === 404) {
+        return `[API 錯誤 404] 找不到模型「${modelName}」。請到設定修改為你帳號可用的模型名稱。（詳情：${detail}）`;
+      }
+      if (status === 429) {
+        return `[API 錯誤 429] 請求頻率或免費額度已達上限，請稍後再試或檢查 AI Studio 配額。（詳情：${detail}）`;
+      }
+      return `[API 錯誤 ${status}] 服務回應異常（${detail}）。`;
+    }
+
+    async function fetchRealAIReply(userText, mood, photoObj) {
+      const activeModel = (state.model || DEFAULT_MODEL).trim();
+      const personaDesc = state.personas.map(p => `- ${p.id}（${p.name}）：${p.style}`).join("\n");
+      const moodRule = mood === "1"
+        ? "100% 護短順毛，絕不說教、不分析對錯，全部站我這邊給情緒價值。"
+        : mood === "2"
+        ? "先給足溫暖共情與吐槽支持，最後一位再用輕鬆朋友口吻給一點小建議。"
+        : "保持死黨友善底色，但用犀利幽默的方式幫我看清盲點與局勢。";
+
+      const userLabel = state.userName ? `我的暱稱是「${state.userName}」（可自然叫我，但不用每句硬塞）` : "未指定暱稱，用自然口吻回應即可";
+      const upcoming = getUpcomingEvents(3);
+      const eventContext = upcoming.length > 0
+        ? `近期節點（僅在自然相關時順口帶到，不要像行事曆報備）：${upcoming.map(e => `${formatDiffLabel(e.diff)}的「${e.title}」`).join("、")}`
+        : "近期無特別節點";
+
+      const recentContext = state.messages
+        .filter(m => m.sender !== "system_error")
+        .slice(-6)
+        .map(m => {
+          const who = m.sender === "user" ? (state.userName || "我") : (state.personas.find(p => p.id === m.sender)?.name || m.sender);
+          const tag = m.image ? " [附照片]" : "";
+          return `${who}: ${m.text || ""}${tag}`;
+        })
+        .join("\n");
+
+      const prompt = `你現在要在一個極度私密的「台灣好友 LINE 群組」裡，同時扮演以下三位死黨，與我即時聊天：
+${personaDesc}
+
+【群組聊天鐵則（模仿 Pooki 真人群友感）】
+1. 像真人傳 LINE 一樣用「口語短句」，每人每次只回 15～45 個繁體中文字，禁止長篇大論、禁止條列式、禁止「我完全理解」「聽起來你…」等 AI 客服腔。
+2. 三個人必須「互相接話、接梗或吐槽樓上」，不能各說各話，要有「p1 剛講完、p2 立刻插嘴接梗、p3 最後神補刀」的群聊節奏。
+3. 稱呼與節點：${userLabel}；${eventContext}。
+4. 當前氣氛指令：${moodRule}
+
+最近群組對話：
+${recentContext}
+
+我剛在群組發了${photoObj ? "一張照片" : ""}${text ? `，並說：「${userText}」` : "（沒打字，請直接看圖接話）"}。
+
+請只回傳純 JSON 陣列（不要任何 Markdown 符號）：
+[{"sender":"p1","text":"..."},{"sender":"p2","text":"..."},{"sender":"p3","text":"..."}]`;
+
+      const parts = [{ text: prompt }];
+      if (photoObj && photoObj.base64) {
+        parts.push({
+          inlineData: {
+            mimeType: photoObj.mimeType || "image/jpeg",
+            data: photoObj.base64
+          }
+        });
+      }
+
+      try {
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(state.apiKey)}`;
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts }] })
+        });
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+          const detail = data?.error?.message || res.statusText || "未知錯誤";
+          appendSystemError(buildFriendlyApiError(res.status, detail, activeModel));
+          return generateSimulatedReply(mood, Boolean(photoObj));
+        }
+
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const cleaned = raw.replace(/```json|```/g, "").trim();
+        const parsed = JSON.parse(cleaned);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          throw new Error("回傳非預期的 JSON 陣列格式");
+        }
+        return parsed;
+      } catch (err) {
+        const msg = err?.name === "SyntaxError"
+          ? `[API 解析錯誤] 模型有回傳內容，但不是可解析的 JSON 陣列，已改用離線模擬回覆。`
+          : `[網路或連線錯誤] 無法連上 Gemini API（${err?.message || "請檢查網路或廣告阻擋器"}），已改用離線模擬回覆。`;
+        appendSystemError(msg);
+        return generateSimulatedReply(mood, Boolean(photoObj));
+      }
+    }
+
+    // 歷年同日回顧（支援 1 年前、2 年前、3 年前…所有年份）
+    let anniversaryRecords = [];
+    function checkAnniversary() {
+      const today = new Date();
+      const todayMD = today.toISOString().slice(5, 10);
+      const todayFull = today.toISOString().slice(0, 10);
+      anniversaryRecords = state.messages.filter(m => m.date.slice(5, 10) === todayMD && m.date !== todayFull && m.sender !== "system_error");
+      const banner = document.getElementById("memory-banner");
+      if (anniversaryRecords.length > 0) {
+        banner.style.display = "flex";
+        const firstUser = anniversaryRecords.find(m => m.sender === "user") || anniversaryRecords[0];
+        const preview = firstUser.text || (firstUser.image ? "[照片回憶]" : "");
+        document.getElementById("memory-preview-text").innerText = `${firstUser.date}：${preview}`;
+      } else {
+        banner.style.display = "none";
+      }
+    }
+
+    function openMemoryModal() {
+      const list = document.getElementById("memory-list");
+      const years = [...new Set(anniversaryRecords.map(m => m.date.slice(0, 4)))].sort();
+      const box = document.createElement("div");
+      box.className = "capsule-box";
+      anniversaryRecords.forEach(m => {
+        const who = m.sender === "user" ? (state.userName || "你") : (state.personas.find(p => p.id === m.sender)?.name || "死黨");
+        const imgPart = m.image ? `<div style="margin-top:4px;"><img class="msg-photo" src="${m.image}" alt="回憶照片" /></div>` : "";
+        box.innerHTML += `<div><b>[${escapeHtml(m.date)}] ${escapeHtml(who)}：</b>${escapeHtml(m.text || "")}${imgPart}</div>`;
+      });
+      box.innerHTML += `<div class="capsule-comment">✨ 跨時空回顧：這段紀錄橫跨 ${years.join("、")} 年，你都一路走過來了。</div>`;
+      list.innerHTML = "";
+      list.appendChild(box);
+      document.getElementById("memory-modal").classList.add("open");
+    }
+
+    function bringMemoryToChat() {
+      closeModal("memory-modal");
+      const firstUser = anniversaryRecords.find(m => m.sender === "user") || anniversaryRecords[0];
+      const label = firstUser.text || "那張照片";
+      const input = document.getElementById("user-input");
+      input.value = `回顧以前寫的「${label}」，現在再看覺得…`;
+      input.focus();
+    }
+
+    // 設定與特殊日期管理
+    function openSettings() {
+      document.getElementById("set-username").value = state.userName;
+      document.getElementById("set-room-name").value = state.roomName;
+      document.getElementById("set-pin").value = state.pin;
+      document.getElementById("set-apikey").value = state.apiKey;
+      document.getElementById("set-model").value = state.model;
+      draftEvents = JSON.parse(JSON.stringify(state.events || []));
+      renderDraftEvents();
+      state.personas.forEach((p, idx) => {
+        document.getElementById(`p${idx+1}-avatar`).value = p.avatar;
+        document.getElementById(`p${idx+1}-name`).value = p.name;
+        document.getElementById(`p${idx+1}-style`).value = p.style;
+      });
+      document.getElementById("settings-modal").classList.add("open");
+    }
+
+    function addEventItem() {
+      const dateInput = document.getElementById("ev-date");
+      const titleInput = document.getElementById("ev-title");
+      const date = dateInput.value.trim();
+      const title = titleInput.value.trim();
+      if (!/^(?:\d{2}-\d{2}|\d{4}-\d{2}-\d{2})$/.test(date)) {
+        alert("日期請用 MM-DD（每年重複）或 YYYY-MM-DD（指定日），例如 12-25");
+        return;
+      }
+      if (!title) {
+        alert("請輸入活動或節點名稱");
+        return;
+      }
+      draftEvents.push({ id: Date.now() + Math.random(), date, title });
+      dateInput.value = "";
+      titleInput.value = "";
+      renderDraftEvents();
+    }
+
+    function removeEventItem(id) {
+      draftEvents = draftEvents.filter(e => e.id !== id);
+      renderDraftEvents();
+    }
+
+    function renderDraftEvents() {
+      const list = document.getElementById("event-list");
+      if (draftEvents.length === 0) {
+        list.innerHTML = `<div class="field-hint">尚未新增特殊日期</div>`;
+        return;
+      }
+      list.innerHTML = draftEvents.map(e => `
+        <div class="event-item">
+          <span><b>${escapeHtml(e.date)}</b> · ${escapeHtml(e.title)}</span>
+          <button type="button" class="event-del" onclick="removeEventItem(${e.id})" title="刪除">✕</button>
+        </div>
+      `).join("");
+    }
+
+    function resetDefaultPersonas() {
+      DEFAULT_PERSONAS.forEach((p, idx) => {
+        document.getElementById(`p${idx+1}-avatar`).value = p.avatar;
+        document.getElementById(`p${idx+1}-name`).value = p.name;
+        document.getElementById(`p${idx+1}-style`).value = p.style;
+      });
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    function saveSettings() {
+      const pin = document.getElementById("set-pin").value.trim();
+      if (pin && /^\d+$/.test(pin)) { state.pin = pin; localStorage.setItem("echo_pin", pin); }
+      state.userName = document.getElementById("set-username").value.trim();
+      state.roomName = document.getElementById("set-room-name").value.trim() || "深夜秘密小群組";
+      state.apiKey = document.getElementById("set-apikey").value.trim();
+      state.model = document.getElementById("set-model").value.trim() || DEFAULT_MODEL;
+      state.events = JSON.parse(JSON.stringify(draftEvents));
+      state.personas = state.personas.map((p, idx) => ({
+        ...p,
+        avatar: document.getElementById(`p${idx+1}-avatar`).value.trim() || p.avatar,
+        name: document.getElementById(`p${idx+1}-name`).value.trim() || p.name,
+        style: document.getElementById(`p${idx+1}-style`).value.trim() || p.style
+      }));
+      localStorage.setItem("echo_username", state.userName);
+      localStorage.setItem("echo_room", state.roomName);
+      localStorage.setItem("echo_apikey", state.apiKey);
+      localStorage.setItem("echo_model", state.model);
+      localStorage.setItem("echo_events", JSON.stringify(state.events));
+      localStorage.setItem("echo_personas", JSON.stringify(state.personas));
+      renderHeader(); renderEventBanner(); renderMessages(); closeModal("settings-modal");
+      alert("已儲存！");
+    }
+
+    function exportBackup() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        userName: state.userName,
+        roomName: state.roomName,
+        model: state.model,
+        events: state.events,
+        personas: state.personas,
+        messages: state.messages
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = `echoroom-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click(); URL.revokeObjectURL(url);
+    }
+
+    function importBackup(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (Array.isArray(data.messages)) {
+            state.messages = data.messages;
+            if (typeof data.userName === "string") state.userName = data.userName;
+            if (Array.isArray(data.personas) && data.personas.length === 3) state.personas = data.personas;
+            if (data.roomName) state.roomName = data.roomName;
+            if (typeof data.model === "string" && data.model.trim()) state.model = data.model.trim();
+            if (Array.isArray(data.events)) state.events = data.events;
+            saveMessages();
+            localStorage.setItem("echo_username", state.userName);
+            localStorage.setItem("echo_personas", JSON.stringify(state.personas));
+            localStorage.setItem("echo_room", state.roomName);
+            localStorage.setItem("echo_model", state.model);
+            localStorage.setItem("echo_events", JSON.stringify(state.events));
+            renderHeader(); renderEventBanner(); renderMessages(); checkAnniversary();
+            alert("備份還原完成！");
+          }
+        } catch { alert("檔案格式不正確"); }
+      };
+      reader.readAsText(file);
+    }
+
+    function clearAllHistory() {
+      if (confirm("確定要清空所有對話紀錄嗎？建議先按「匯出永久備份檔」。")) {
+        state.messages = []; saveMessages(); initData(); closeModal("settings-modal");
+      }
+    }
+
+    initData();
+  </script>
+</body>
+</html>
