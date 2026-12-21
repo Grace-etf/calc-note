@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
@@ -26,7 +27,7 @@
     #calc-screen {
       position: fixed; inset: 0; background: #000; z-index: 999;
       display: flex; flex-direction: column; justify-content: flex-end; padding: 20px;
-      transition: opacity 0.3s ease, transform 0.3s ease;
+      transition: opacity 0.25s ease, transform 0.25s ease;
     }
     #calc-screen.hidden { opacity: 0; pointer-events: none; transform: scale(1.03); }
     .calc-hint { position: absolute; top: 18px; left: 20px; right: 20px; font-size: 12px; color: #555; text-align: center; }
@@ -89,7 +90,7 @@
     .msg-sender { font-size: 11px; color: var(--text-muted); padding-left: 4px; }
     .msg-bubble { background: var(--bg-bubble-ai); padding: 10px 14px; border-radius: 16px; border-top-left-radius: 4px; font-size: 14px; line-height: 1.5; word-break: break-word; }
     .msg-row.user .msg-bubble { background: var(--bg-bubble-user); border-radius: 16px; border-top-right-radius: 4px; color: #fff; }
-    .msg-photo { max-width: 240px; max-height: 260px; border-radius: 12px; object-fit: cover; display: block; border: 1px solid rgba(255,255,255,0.12); }
+    .msg-photo { max-width: 240px; max-height: 260px; border-radius: 12px; object-fit: cover; display: block; border: 1px solid rgba(255,255,255,0.12); cursor: pointer; }
     .msg-time { font-size: 10px; color: #6b7280; align-self: flex-end; padding: 0 4px; }
 
     #typing-indicator { padding: 6px 16px; font-size: 12px; color: var(--accent); min-height: 26px; display: flex; align-items: center; gap: 6px; }
@@ -111,6 +112,14 @@
     #photo-btn { background: #262a38; border: 1px solid var(--border); color: var(--text-main); border-radius: 50%; width: 40px; height: 40px; font-size: 17px; cursor: pointer; flex-shrink: 0; }
     #user-input { flex: 1; background: #11131b; border: 1px solid var(--border); color: var(--text-main); border-radius: 18px; padding: 10px 14px; font-size: 14px; resize: none; max-height: 100px; outline: none; line-height: 1.4; }
     #send-btn { background: var(--accent); color: #0f1117; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 16px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+
+    /* 全螢幕看圖 */
+    #lightbox {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.92); z-index: 900;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 100%; max-height: 90dvh; border-radius: 12px; object-fit: contain; }
 
     /* 彈窗 */
     .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.75); z-index: 500; display: none; align-items: center; justify-content: center; padding: 16px; }
@@ -188,7 +197,6 @@
       padding-left: clamp(20px, 5vw, 28px);
     }
 
-    /* 矮螢幕或手機橫放時，改用列高控制避免整組被切掉 */
     @media (max-height: 540px) {
       #calc-screen {
         justify-content: center;
@@ -256,7 +264,7 @@
         <div class="avatars" id="header-avatars"></div>
         <div>
           <div class="room-title" id="room-title-text">深夜秘密小群組 (4)</div>
-          <div class="room-sub" id="room-count-sub">永久本機儲存 · 0 筆歷史</div>
+          <div class="room-sub" id="room-count-sub">IndexedDB 照片庫 · 0 筆歷史</div>
         </div>
       </div>
       <div class="header-actions">
@@ -306,11 +314,16 @@
     </div>
 
     <footer>
-      <button type="button" id="photo-btn" onclick="document.getElementById('photo-input').click()" title="傳照片">📷</button>
+      <button type="button" id="photo-btn" onclick="triggerPhotoPicker()" title="傳照片">📷</button>
       <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="handlePhotoSelect(event)" />
       <textarea id="user-input" rows="1" placeholder="把心事或照片丟進來，這裡沒有外人…" onkeydown="handleKey(event)"></textarea>
       <button id="send-btn" onclick="sendMessage()">↑</button>
     </footer>
+  </div>
+
+  <!-- 全螢幕看圖 -->
+  <div id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" alt="放大照片" />
   </div>
 
   <!-- 那年今日視窗 -->
@@ -404,16 +417,18 @@
 
       <div class="btn-row">
         <button class="btn-secondary" onclick="exportBackup()">⬇️ 匯出永久備份檔</button>
-        <button class="btn-secondary" onclick="document.getElementById('import-file').click()">⬆️ 匯入還原備份</button>
+        <button class="btn-secondary" onclick="triggerImportPicker()">⬆️ 匯入還原備份</button>
         <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)" />
       </div>
 
-      <button class="btn-danger" onclick="clearAllHistory()">🗑️ 一鍵清空所有對話紀錄</button>
+      <button class="btn-danger" onclick="clearAllHistory()">🗑️ 一鍵清空所有對話與照片</button>
     </div>
   </div>
 
   <script>
     const DEFAULT_MODEL = "gemini-flash-latest";
+    const DB_NAME = "EchoRoomDB";
+    const PHOTO_STORE = "photos";
     const DEFAULT_PERSONAS = [
       {
         id: "p1",
@@ -455,8 +470,86 @@
 
     let draftEvents = [];
     let pendingPhoto = null;
+    const photoCache = new Map();
+    let isPickingFile = false;
 
-    function initData() {
+    // IndexedDB 封裝
+    function openPhotoDB() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) {
+          reject(new Error("此瀏覽器不支援 IndexedDB"));
+          return;
+        }
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(PHOTO_STORE)) {
+            db.createObjectStore(PHOTO_STORE, { keyPath: "id" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error || new Error("開啟 IndexedDB 失敗"));
+      });
+    }
+
+    async function savePhotoToDB(photoId, dataUrl, mimeType) {
+      const db = await openPhotoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, "readwrite");
+        tx.objectStore(PHOTO_STORE).put({ id: photoId, dataUrl, mimeType: mimeType || "image/jpeg" });
+        tx.oncomplete = () => {
+          photoCache.set(photoId, dataUrl);
+          resolve();
+        };
+        tx.onerror = () => reject(tx.error || new Error("寫入照片失敗"));
+      });
+    }
+
+    async function getPhotoFromDB(photoId) {
+      if (!photoId) return null;
+      if (photoCache.has(photoId)) return photoCache.get(photoId);
+      const db = await openPhotoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, "readonly");
+        const req = tx.objectStore(PHOTO_STORE).get(photoId);
+        req.onsuccess = () => {
+          const url = req.result?.dataUrl || null;
+          if (url) photoCache.set(photoId, url);
+          resolve(url);
+        };
+        req.onerror = () => reject(req.error || new Error("讀取照片失敗"));
+      });
+    }
+
+    async function getAllPhotosFromDB() {
+      const db = await openPhotoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, "readonly");
+        const req = tx.objectStore(PHOTO_STORE).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error || new Error("匯出照片失敗"));
+      });
+    }
+
+    async function clearPhotosDB() {
+      photoCache.clear();
+      const db = await openPhotoDB();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(PHOTO_STORE, "readwrite");
+        tx.objectStore(PHOTO_STORE).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error("清空照片失敗"));
+      });
+    }
+
+    async function hydratePhotoCache() {
+      const ids = [...new Set(state.messages.map(m => m.photoId).filter(Boolean))];
+      await Promise.all(ids.map(async id => {
+        try { await getPhotoFromDB(id); } catch {}
+      }));
+    }
+
+    async function initData() {
       if (state.messages.length === 0) {
         const lastYear = new Date();
         lastYear.setFullYear(lastYear.getFullYear() - 1);
@@ -464,10 +557,11 @@
         state.messages = [
           { id: 1, date: lastYearStr, time: "23:42", sender: "user", text: "今天明明不是我的錯，卻要幫別人收爛攤子，心裡好委屈。" },
           { id: 2, date: lastYearStr, time: "23:43", sender: "p1", text: "辛苦了，在這裡不用裝懂事，想抱怨什麼都丟出來。" },
-          { id: 3, date: new Date().toISOString().slice(0, 10), time: getNowTime(), sender: "p2", text: "嗨嗨秘密基地開張！今天有什麼鳥事或照片想丟上來，我們都在～" }
+          { id: 3, date: new Date().toISOString().slice(0, 10), time: getNowTime(), sender: "p2", text: "嗨嗨秘密基地開張！切出 App 會自動鎖回計算機，放心用～" }
         ];
         saveMessages();
       }
+      await hydratePhotoCache();
       renderHeader();
       renderEventBanner();
       renderMessages();
@@ -478,30 +572,34 @@
       document.getElementById("room-title-text").innerText = `${state.roomName} (${state.personas.length + 1})`;
       const datesCount = new Set(state.messages.map(m => m.date)).size;
       const whoTag = state.userName ? ` · ${state.userName}` : "";
-      document.getElementById("room-count-sub").innerText = `永久本機儲存${whoTag} · ${datesCount} 天紀錄 / ${state.messages.length} 則`;
+      document.getElementById("room-count-sub").innerText = `IndexedDB 照片庫${whoTag} · ${datesCount} 天紀錄 / ${state.messages.length} 則`;
       const av = document.getElementById("header-avatars");
       av.innerHTML = state.personas.map(p => `<div class="avatar-dot" style="background:${p.color};">${escapeHtml(p.avatar)}</div>`).join("");
     }
 
-    // 計算機
+    // 計算機與自動上鎖
     let calcCurrent = "0", calcPrev = null, calcOperator = null, calcResetNext = false;
     function updateCalcDisplay() { document.getElementById("calc-display").innerText = calcCurrent; }
+    function resetCalcState() {
+      calcCurrent = "0"; calcPrev = null; calcOperator = null; calcResetNext = false;
+      updateCalcDisplay();
+    }
     function calcNum(num) {
       if (calcResetNext) { calcCurrent = num === "." ? "0." : num; calcResetNext = false; }
       else { if (num === "." && calcCurrent.includes(".")) return; calcCurrent = calcCurrent === "0" && num !== "." ? num : calcCurrent + num; }
       updateCalcDisplay();
     }
     function calcAction(act) {
-      if (act === "AC") { calcCurrent = "0"; calcPrev = null; calcOperator = null; }
-      else if (act === "±") { calcCurrent = String(parseFloat(calcCurrent) * -1); }
-      else if (act === "%") { calcCurrent = String(parseFloat(calcCurrent) / 100); }
-      updateCalcDisplay();
+      if (act === "AC") { resetCalcState(); }
+      else if (act === "±") { calcCurrent = String(parseFloat(calcCurrent) * -1); updateCalcDisplay(); }
+      else if (act === "%") { calcCurrent = String(parseFloat(calcCurrent) / 100); updateCalcDisplay(); }
     }
     function calcOp(op) { calcPrev = parseFloat(calcCurrent); calcOperator = op; calcResetNext = true; }
     function calcEqual() {
       if (calcCurrent === state.pin && calcOperator === null) {
         document.getElementById("calc-screen").classList.add("hidden");
-        calcCurrent = "0"; updateCalcDisplay(); return;
+        resetCalcState();
+        return;
       }
       if (calcOperator && calcPrev !== null) {
         const curr = parseFloat(calcCurrent);
@@ -510,7 +608,59 @@
         calcOperator = null; calcPrev = null; calcResetNext = true; updateCalcDisplay();
       }
     }
-    function lockApp() { document.getElementById("calc-screen").classList.remove("hidden"); }
+    function lockApp() {
+      closeLightbox();
+      closeModal("memory-modal");
+      closeModal("settings-modal");
+      resetCalcState();
+      document.getElementById("calc-screen").classList.remove("hidden");
+    }
+
+    function hasOpenOverlay() {
+      return isPickingFile ||
+        document.getElementById("settings-modal").classList.contains("open") ||
+        document.getElementById("memory-modal").classList.contains("open");
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && !hasOpenOverlay()) {
+        lockApp();
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (!isPickingFile) {
+        lockApp();
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      if (!hasOpenOverlay() && document.visibilityState === "hidden") {
+        lockApp();
+      }
+    });
+
+    function triggerPhotoPicker() {
+      isPickingFile = true;
+      document.getElementById("photo-input").click();
+      setTimeout(() => { isPickingFile = false; }, 12000);
+    }
+
+    function triggerImportPicker() {
+      isPickingFile = true;
+      document.getElementById("import-file").click();
+      setTimeout(() => { isPickingFile = false; }, 12000);
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      document.getElementById("lightbox-img").src = src;
+      document.getElementById("lightbox").classList.add("open");
+    }
+    function closeLightbox() {
+      document.getElementById("lightbox").classList.remove("open");
+      document.getElementById("lightbox-img").removeAttribute("src");
+    }
 
     function updateMoodLabel() {
       const val = document.getElementById("mood-slider").value;
@@ -523,7 +673,7 @@
         localStorage.setItem("echo_msgs", JSON.stringify(state.messages));
         return true;
       } catch {
-        alert("本機儲存空間已滿（照片較佔容量）。建議先按「匯出永久備份檔」，再清空舊紀錄。");
+        alert("文字紀錄儲存空間異常，建議先按「匯出永久備份檔」。");
         return false;
       }
     }
@@ -565,13 +715,14 @@
     }
 
     async function handlePhotoSelect(e) {
+      isPickingFile = false;
       const file = e.target.files[0];
       e.target.value = "";
       if (!file) return;
       try {
         pendingPhoto = await compressImageFile(file);
         document.getElementById("photo-preview-thumb").src = pendingPhoto.dataUrl;
-        document.getElementById("photo-preview-info").innerText = `已壓縮約 ${pendingPhoto.kb} KB（送出時可讓 AI 看圖）`;
+        document.getElementById("photo-preview-info").innerText = `已壓縮約 ${pendingPhoto.kb} KB（存 IndexedDB）`;
         document.getElementById("photo-preview-bar").style.display = "flex";
       } catch (err) {
         alert(err.message || "照片處理失敗");
@@ -591,7 +742,6 @@
       document.getElementById("crisis-banner").style.display = "none";
     }
 
-    // 特殊日期比對（支援 MM-DD 每年重複與 YYYY-MM-DD 指定日）
     function getUpcomingEvents(withinDays = 3) {
       const now = new Date();
       const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -664,7 +814,10 @@
           row.className = "system-error";
           row.innerText = m.text;
         } else if (m.sender === "user") {
-          const imgHtml = m.image ? `<img class="msg-photo" src="${m.image}" alt="上傳照片" />` : "";
+          const imgSrc = m.photoId ? (photoCache.get(m.photoId) || "") : (m.image || "");
+          const imgHtml = imgSrc
+            ? `<img class="msg-photo" src="${imgSrc}" alt="上傳照片" onclick="openLightbox(this.src)" />`
+            : (m.photoId ? `<div class="field-hint">載入照片中…</div>` : "");
           const txtHtml = m.text ? `<div class="msg-bubble">${escapeHtml(m.text)}</div>` : "";
           row.className = "msg-row user";
           row.innerHTML = `<div class="msg-content">${imgHtml}${txtHtml}</div><span class="msg-time">${m.time}</span>`;
@@ -696,10 +849,18 @@
 
       const today = new Date().toISOString().slice(0, 10);
       const userMsg = { id: Date.now(), date: today, time: getNowTime(), sender: "user", text };
+
       if (photoToSend) {
-        userMsg.image = photoToSend.dataUrl;
-        userMsg.imageMime = photoToSend.mimeType;
+        const photoId = `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+        try {
+          await savePhotoToDB(photoId, photoToSend.dataUrl, photoToSend.mimeType);
+          userMsg.photoId = photoId;
+          userMsg.imageMime = photoToSend.mimeType;
+        } catch (err) {
+          alert(`照片寫入 IndexedDB 失敗（${err.message}），本則僅送出文字。`);
+        }
       }
+
       state.messages.push(userMsg);
       saveMessages();
       renderMessages();
@@ -775,7 +936,7 @@
         .slice(-6)
         .map(m => {
           const who = m.sender === "user" ? (state.userName || "我") : (state.personas.find(p => p.id === m.sender)?.name || m.sender);
-          const tag = m.image ? " [附照片]" : "";
+          const tag = (m.photoId || m.image) ? " [附照片]" : "";
           return `${who}: ${m.text || ""}${tag}`;
         })
         .join("\n");
@@ -838,7 +999,7 @@ ${recentContext}
       }
     }
 
-    // 歷年同日回顧（支援 1 年前、2 年前、3 年前…所有年份）
+    // 歷年同日回顧
     let anniversaryRecords = [];
     function checkAnniversary() {
       const today = new Date();
@@ -849,7 +1010,7 @@ ${recentContext}
       if (anniversaryRecords.length > 0) {
         banner.style.display = "flex";
         const firstUser = anniversaryRecords.find(m => m.sender === "user") || anniversaryRecords[0];
-        const preview = firstUser.text || (firstUser.image ? "[照片回憶]" : "");
+        const preview = firstUser.text || ((firstUser.photoId || firstUser.image) ? "[照片回憶]" : "");
         document.getElementById("memory-preview-text").innerText = `${firstUser.date}：${preview}`;
       } else {
         banner.style.display = "none";
@@ -863,7 +1024,8 @@ ${recentContext}
       box.className = "capsule-box";
       anniversaryRecords.forEach(m => {
         const who = m.sender === "user" ? (state.userName || "你") : (state.personas.find(p => p.id === m.sender)?.name || "死黨");
-        const imgPart = m.image ? `<div style="margin-top:4px;"><img class="msg-photo" src="${m.image}" alt="回憶照片" /></div>` : "";
+        const imgSrc = m.photoId ? (photoCache.get(m.photoId) || "") : (m.image || "");
+        const imgPart = imgSrc ? `<div style="margin-top:4px;"><img class="msg-photo" src="${imgSrc}" alt="回憶照片" onclick="openLightbox(this.src)" /></div>` : "";
         box.innerHTML += `<div><b>[${escapeHtml(m.date)}] ${escapeHtml(who)}：</b>${escapeHtml(m.text || "")}${imgPart}</div>`;
       });
       box.innerHTML += `<div class="capsule-comment">✨ 跨時空回顧：這段紀錄橫跨 ${years.join("、")} 年，你都一路走過來了。</div>`;
@@ -970,7 +1132,9 @@ ${recentContext}
       alert("已儲存！");
     }
 
-    function exportBackup() {
+    async function exportBackup() {
+      let photos = [];
+      try { photos = await getAllPhotosFromDB(); } catch {}
       const payload = {
         exportedAt: new Date().toISOString(),
         userName: state.userName,
@@ -978,7 +1142,8 @@ ${recentContext}
         model: state.model,
         events: state.events,
         personas: state.personas,
-        messages: state.messages
+        messages: state.messages,
+        photos
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -988,13 +1153,31 @@ ${recentContext}
     }
 
     function importBackup(e) {
+      isPickingFile = false;
       const file = e.target.files[0];
+      e.target.value = "";
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const data = JSON.parse(reader.result);
           if (Array.isArray(data.messages)) {
+            if (Array.isArray(data.photos)) {
+              for (const ph of data.photos) {
+                if (ph?.id && ph?.dataUrl) {
+                  await savePhotoToDB(ph.id, ph.dataUrl, ph.mimeType || "image/jpeg");
+                }
+              }
+            }
+            for (const m of data.messages) {
+              if (!m.photoId && m.image) {
+                const pid = `photo_migrated_${m.id || Math.random()}`;
+                await savePhotoToDB(pid, m.image, m.imageMime || "image/jpeg");
+                m.photoId = pid;
+                delete m.image;
+              }
+            }
+
             state.messages = data.messages;
             if (typeof data.userName === "string") state.userName = data.userName;
             if (Array.isArray(data.personas) && data.personas.length === 3) state.personas = data.personas;
@@ -1007,17 +1190,22 @@ ${recentContext}
             localStorage.setItem("echo_room", state.roomName);
             localStorage.setItem("echo_model", state.model);
             localStorage.setItem("echo_events", JSON.stringify(state.events));
+            await hydratePhotoCache();
             renderHeader(); renderEventBanner(); renderMessages(); checkAnniversary();
-            alert("備份還原完成！");
+            alert("備份與照片還原完成！");
           }
         } catch { alert("檔案格式不正確"); }
       };
       reader.readAsText(file);
     }
 
-    function clearAllHistory() {
-      if (confirm("確定要清空所有對話紀錄嗎？建議先按「匯出永久備份檔」。")) {
-        state.messages = []; saveMessages(); initData(); closeModal("settings-modal");
+    async function clearAllHistory() {
+      if (confirm("確定要清空所有對話紀錄與照片嗎？建議先按「匯出永久備份檔」。")) {
+        state.messages = [];
+        saveMessages();
+        try { await clearPhotosDB(); } catch {}
+        await initData();
+        closeModal("settings-modal");
       }
     }
 
