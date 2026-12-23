@@ -18,8 +18,8 @@
       --border: #2e3345;
       --danger-bg: #3b141a;
       --danger-border: #f87171;
-      --safe-top-pad: max(48px, calc(env(safe-area-inset-top, 44px) + 6px));
-      --safe-bottom-pad: max(14px, calc(env(safe-area-inset-bottom, 12px) + 4px));
+      --safe-top-pad: max(50px, calc(env(safe-area-inset-top, 44px) + 8px));
+      --safe-bottom-pad: max(12px, calc(env(safe-area-inset-bottom, 10px) + 4px));
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { background: var(--bg-dark); color: var(--text-main); height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
@@ -126,7 +126,6 @@
     .btn-secondary { background: #262a38; color: var(--text-main); border: 1px solid var(--border); padding: 9px; border-radius: 10px; cursor: pointer; font-size: 12px; }
     .btn-danger { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); padding: 8px; border-radius: 10px; cursor: pointer; font-size: 12px; }
     .capsule-box { background: #12151f; border: 1px solid #2c3246; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5; }
-    .capsule-comment { background: rgba(129, 140, 248, 0.12); border-left: 3px solid var(--accent); padding: 8px 10px; border-radius: 6px; font-size: 12px; color: #e0e7ff; }
   </style>
 </head>
 <body>
@@ -138,10 +137,21 @@
       <button class="calc-btn gray" onclick="calcAction('±')">±</button>
       <button class="calc-btn gray" onclick="calcAction('%')">%</button>
       <button class="calc-btn orange" onclick="calcOp('/')">÷</button>
-      <button class="calc-btn" onclick="calcNum('7')">7</button><button class="calc-btn" onclick="calcNum('8')">8</button><button class="calc-btn" onclick="calcNum('9')">9</button><button class="calc-btn orange" onclick="calcOp('*')">×</button>
-      <button class="calc-btn" onclick="calcNum('4')">4</button><button class="calc-btn" onclick="calcNum('5')">5</button><button class="calc-btn" onclick="calcNum('6')">6</button><button class="calc-btn orange" onclick="calcOp('-')">−</button>
-      <button class="calc-btn" onclick="calcNum('1')">1</button><button class="calc-btn" onclick="calcNum('2')">2</button><button class="calc-btn" onclick="calcNum('3')">3</button><button class="calc-btn orange" onclick="calcOp('+')">+</button>
-      <button class="calc-btn zero" onclick="calcNum('0')">0</button><button class="calc-btn" onclick="calcNum('.')">.</button><button class="calc-btn orange" onclick="calcEqual()">=</button>
+      <button class="calc-btn" onclick="calcNum('7')">7</button>
+      <button class="calc-btn" onclick="calcNum('8')">8</button>
+      <button class="calc-btn" onclick="calcNum('9')">9</button>
+      <button class="calc-btn orange" onclick="calcOp('*')">×</button>
+      <button class="calc-btn" onclick="calcNum('4')">4</button>
+      <button class="calc-btn" onclick="calcNum('5')">5</button>
+      <button class="calc-btn" onclick="calcNum('6')">6</button>
+      <button class="calc-btn orange" onclick="calcOp('-')">−</button>
+      <button class="calc-btn" onclick="calcNum('1')">1</button>
+      <button class="calc-btn" onclick="calcNum('2')">2</button>
+      <button class="calc-btn" onclick="calcNum('3')">3</button>
+      <button class="calc-btn orange" onclick="calcOp('+')">+</button>
+      <button class="calc-btn zero" onclick="calcNum('0')">0</button>
+      <button class="calc-btn" onclick="calcNum('.')">.</button>
+      <button class="calc-btn orange" onclick="calcEqual()">=</button>
     </div>
   </div>
 
@@ -241,6 +251,74 @@
     </div>
   </div>
 
+  <!-- 1. 獨立計算機引擎（絕對優先載入，永不卡死） -->
+  <script>
+    var calcCurrent = "0";
+    var calcPrev = null;
+    var calcOperator = null;
+    var calcResetNext = false;
+
+    function updateCalcDisplay() {
+      var el = document.getElementById("calc-display");
+      if (el) el.textContent = calcCurrent;
+    }
+    function resetCalcState() {
+      calcCurrent = "0";
+      calcPrev = null;
+      calcOperator = null;
+      calcResetNext = false;
+      updateCalcDisplay();
+    }
+    function calcNum(num) {
+      if (calcResetNext) {
+        calcCurrent = num === "." ? "0." : num;
+        calcResetNext = false;
+      } else {
+        if (num === "." && calcCurrent.indexOf(".") !== -1) return;
+        calcCurrent = (calcCurrent === "0" && num !== ".") ? num : calcCurrent + num;
+      }
+      updateCalcDisplay();
+    }
+    function calcAction(act) {
+      if (act === "AC") {
+        resetCalcState();
+      } else if (act === "±") {
+        calcCurrent = String(parseFloat(calcCurrent || "0") * -1);
+        updateCalcDisplay();
+      } else if (act === "%") {
+        calcCurrent = String(parseFloat(calcCurrent || "0") / 100);
+        updateCalcDisplay();
+      }
+    }
+    function calcOp(op) {
+      calcPrev = parseFloat(calcCurrent || "0");
+      calcOperator = op;
+      calcResetNext = true;
+    }
+    function calcEqual() {
+      var savedPin = localStorage.getItem("echo_pin") || "1314";
+      if (calcCurrent === savedPin && calcOperator === null) {
+        document.getElementById("calc-screen").classList.add("hidden");
+        resetCalcState();
+        return;
+      }
+      if (calcOperator && calcPrev !== null) {
+        var curr = parseFloat(calcCurrent || "0");
+        var res = 0;
+        if (calcOperator === "+") res = calcPrev + curr;
+        else if (calcOperator === "-") res = calcPrev - curr;
+        else if (calcOperator === "*") res = calcPrev * curr;
+        else res = (curr === 0) ? "Error" : (calcPrev / curr);
+        calcCurrent = (typeof res === "number") ? String(Number(res.toFixed(6))) : res;
+        calcOperator = null;
+        calcPrev = null;
+        calcResetNext = true;
+        updateCalcDisplay();
+      }
+    }
+  </script>
+
+  <!-- 2. 聊天室與設定主程式 -->
   <script>
     const DEFAULT_MODEL = "gemini-flash-latest";
     const DB_NAME = "EchoRoomDB";
@@ -250,7 +328,16 @@
       { id: "p2", name: "小滿", avatar: "🦊", color: "#db2777", style: "講話直接、超會接梗吐槽的死黨，語氣像台灣女生在私密群組傳 LINE。" },
       { id: "p3", name: "老K", avatar: "🦉", color: "#059669", style: "平常潛水、一開口神補刀的冷面笑匠軍師，精簡犀利（15～35字）。" }
     ];
-    const CRISIS_PATTERNS = [/想死|不想活|去死|結束生命|自殺|自殘|割腕|跳樓|輕生|活不下去|撐不下去/i];
+    const CRISIS_KEYWORDS = ["想死", "不想活", "去死", "結束生命", "自殺", "自殘", "割腕", "跳樓", "輕生", "活不下去", "撐不下去"];
+
+    function safeJsonParse(str, fallback) {
+      try {
+        const val = JSON.parse(str);
+        return val !== null ? val : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
 
     let state = {
       userName: localStorage.getItem("echo_username") || "",
@@ -258,17 +345,23 @@
       roomName: localStorage.getItem("echo_room") || "深夜秘密小群組",
       apiKey: localStorage.getItem("echo_apikey") || "",
       model: localStorage.getItem("echo_model") || DEFAULT_MODEL,
-      events: JSON.parse(localStorage.getItem("echo_events") || "[]"),
-      personas: JSON.parse(localStorage.getItem("echo_personas") || "null") || JSON.parse(JSON.stringify(DEFAULT_PERSONAS)),
-      messages: JSON.parse(localStorage.getItem("echo_msgs") || "[]")
+      events: safeJsonParse(localStorage.getItem("echo_events"), []),
+      personas: safeJsonParse(localStorage.getItem("echo_personas"), JSON.parse(JSON.stringify(DEFAULT_PERSONAS))),
+      messages: safeJsonParse(localStorage.getItem("echo_msgs"), [])
     };
+
     let draftEvents = [], pendingPhoto = null, isPickingFile = false, anniversaryRecords = [];
     const photoCache = new Map();
 
     function openPhotoDB() {
       return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error("無 IndexedDB"));
         const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = () => req.result.createObjectStore(PHOTO_STORE, { keyPath: "id" });
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains(PHOTO_STORE)) {
+            req.result.createObjectStore(PHOTO_STORE, { keyPath: "id" });
+          }
+        };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
       });
@@ -288,7 +381,7 @@
       const db = await openPhotoDB();
       return new Promise((resolve, reject) => {
         const req = db.transaction(PHOTO_STORE, "readonly").objectStore(PHOTO_STORE).get(id);
-        req.onsuccess = () => { const u = req.result?.dataUrl || null; if (u) photoCache.set(id, u); resolve(u); };
+        req.onsuccess = () => { const u = req.result ? req.result.dataUrl : null; if (u) photoCache.set(id, u); resolve(u); };
         req.onerror = () => reject(req.error);
       });
     }
@@ -314,9 +407,11 @@
       const ids = [...new Set(state.messages.map(m => m.photoId).filter(Boolean))];
       await Promise.all(ids.map(id => getPhotoFromDB(id).catch(() => {})));
     }
-    function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ "&":"&","<":"<",">":">",'"':""","'":"'" }[m])); }
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ "&":"&","<":"<",">":">",'"':""","'":"'" }[m]));
+    }
     function getNowTime() { return new Date().toTimeString().slice(0, 5); }
-    function saveMessages() { try { localStorage.setItem("echo_msgs", JSON.stringify(state.messages)); } catch {} }
+    function saveMessages() { try { localStorage.setItem("echo_msgs", JSON.stringify(state.messages)); } catch (e) {} }
 
     async function initData() {
       if (state.messages.length === 0) {
@@ -326,7 +421,7 @@
         ];
         saveMessages();
       }
-      await hydratePhotoCache();
+      await hydratePhotoCache().catch(() => {});
       renderHeader(); renderEventBanner(); renderMessages(); checkAnniversary();
     }
     function renderHeader() {
@@ -336,31 +431,16 @@
       document.getElementById("header-avatars").innerHTML = state.personas.map(p => `<div class="avatar-dot" style="background:${p.color};">${escapeHtml(p.avatar)}</div>`).join("");
     }
 
-    let calcCurrent = "0", calcPrev = null, calcOperator = null, calcResetNext = false;
-    function updateCalcDisplay() { document.getElementById("calc-display").innerText = calcCurrent; }
-    function resetCalcState() { calcCurrent = "0"; calcPrev = null; calcOperator = null; calcResetNext = false; updateCalcDisplay(); }
-    function calcNum(num) {
-      if (calcResetNext) { calcCurrent = num === "." ? "0." : num; calcResetNext = false; }
-      else { if (num === "." && calcCurrent.includes(".")) return; calcCurrent = calcCurrent === "0" && num !== "." ? num : calcCurrent + num; }
-      updateCalcDisplay();
+    function lockApp() {
+      closeLightbox(); closeModal("memory-modal"); closeModal("settings-modal");
+      resetCalcState();
+      document.getElementById("calc-screen").classList.remove("hidden");
     }
-    function calcAction(act) {
-      if (act === "AC") resetCalcState();
-      else if (act === "±") { calcCurrent = String(parseFloat(calcCurrent) * -1); updateCalcDisplay(); }
-      else if (act === "%") { calcCurrent = String(parseFloat(calcCurrent) / 100); updateCalcDisplay(); }
+    function hasOpenOverlay() {
+      return isPickingFile ||
+        document.getElementById("settings-modal").classList.contains("open") ||
+        document.getElementById("memory-modal").classList.contains("open");
     }
-    function calcOp(op) { calcPrev = parseFloat(calcCurrent); calcOperator = op; calcResetNext = true; }
-    function calcEqual() {
-      if (calcCurrent === state.pin && calcOperator === null) { document.getElementById("calc-screen").classList.add("hidden"); resetCalcState(); return; }
-      if (calcOperator && calcPrev !== null) {
-        const curr = parseFloat(calcCurrent);
-        const res = calcOperator === "+" ? calcPrev + curr : calcOperator === "-" ? calcPrev - curr : calcOperator === "*" ? calcPrev * curr : (curr === 0 ? "Error" : calcPrev / curr);
-        calcCurrent = typeof res === "number" ? String(Number(res.toFixed(6))) : res;
-        calcOperator = null; calcPrev = null; calcResetNext = true; updateCalcDisplay();
-      }
-    }
-    function lockApp() { closeLightbox(); closeModal("memory-modal"); closeModal("settings-modal"); resetCalcState(); document.getElementById("calc-screen").classList.remove("hidden"); }
-    function hasOpenOverlay() { return isPickingFile || document.getElementById("settings-modal").classList.contains("open") || document.getElementById("memory-modal").classList.contains("open"); }
     document.addEventListener("visibilitychange", () => { if (document.hidden && !hasOpenOverlay()) lockApp(); });
     window.addEventListener("pagehide", () => { if (!isPickingFile) lockApp(); });
 
@@ -406,18 +486,23 @@
     function clearPendingPhoto() { pendingPhoto = null; document.getElementById("photo-preview-thumb").removeAttribute("src"); document.getElementById("photo-preview-bar").style.display = "none"; }
     function closeCrisisBanner() { document.getElementById("crisis-banner").style.display = "none"; }
 
+    function parseEventDate(dateStr, now, start, withinDays) {
+      const parts = String(dateStr || "").split("-").map(Number);
+      let target = null;
+      if (parts.length === 2 && parts[0] >= 1 && parts[1] >= 1) {
+        target = new Date(now.getFullYear(), parts[0] - 1, parts[1]);
+        if (Math.round((target - start) / 86400000) < -withinDays) {
+          target = new Date(now.getFullYear() + 1, parts[0] - 1, parts[1]);
+        }
+      } else if (parts.length === 3 && parts[0] >= 2000) {
+        target = new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+      return target;
+    }
     function getUpcomingEvents(withinDays = 3) {
       const now = new Date(), start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       return (state.events || []).map(ev => {
-        let target = null;
-        if (/^\d{2}-\d{2}$/.test(ev.date)) {
-          const [mm, dd] = ev.date.split("-").map(Number);
-          target = new Date(now.getFullYear(), mm - 1, dd);
-          if (Math.round((target - start) / 86400000) < -withinDays) target = new Date(now.getFullYear() + 1, mm - 1, dd);
-        } else if (/^\d{4}-\d{2}-\d{2}$/.test(ev.date)) {
-          const [yy, mm, dd] = ev.date.split("-").map(Number);
-          target = new Date(yy, mm - 1, dd);
-        }
+        const target = parseEventDate(ev.date, now, start, withinDays);
         return target ? { ...ev, diff: Math.round((target - start) / 86400000) } : null;
       }).filter(x => x && Math.abs(x.diff) <= withinDays).sort((a, b) => Math.abs(a.diff) - Math.abs(b.diff));
     }
@@ -471,7 +556,7 @@
       const orderHint = JSON.stringify(chosen.map(p => ({ sender: p.id, text: "..." })));
       const prompt = `扮演台灣死黨群組（${chosen.map(p => `${p.id}:${p.name}（${p.style}）`).join(" / ")}）。每人回 15～45 字口語短句，語氣模式 ${mood}。我剛發了${photoObj ? "照片" : ""}${userText ? `：「${userText}」` : ""}。只回傳純 JSON 陣列：${orderHint}`;
       const parts = [{ text: prompt }];
-      if (photoObj?.base64) parts.push({ inlineData: { mimeType: photoObj.mimeType, data: photoObj.base64 } });
+      if (photoObj && photoObj.base64) parts.push({ inlineData: { mimeType: photoObj.mimeType, data: photoObj.base64 } });
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts }] })
@@ -485,12 +570,12 @@
         let parsed;
         try {
           parsed = JSON.parse(raw);
-        } catch {
+        } catch (e) {
           return chosen.map((p, i) => ({ sender: p.id, text: i === 0 ? raw.slice(0, 80) : "附議樓上，完全挺你。" }));
         }
         return Array.isArray(parsed) && parsed.length ? parsed : generateSimulatedReply(mood, Boolean(photoObj), chosen);
       } catch (e) {
-        appendSystemError(`[連線或解析錯誤] ${e.message}`);
+        appendSystemError(`[連線錯誤] ${e.message}`);
         return generateSimulatedReply(mood, Boolean(photoObj), chosen);
       }
     }
@@ -499,7 +584,7 @@
       const text = input.value.trim(), photo = pendingPhoto;
       if (!text && !photo) return;
       input.value = ""; clearPendingPhoto();
-      if (text && CRISIS_PATTERNS.some(rx => rx.test(text))) document.getElementById("crisis-banner").style.display = "block";
+      if (text && CRISIS_KEYWORDS.some(k => text.indexOf(k) !== -1)) document.getElementById("crisis-banner").style.display = "block";
       const today = new Date().toISOString().slice(0, 10);
       const userMsg = { id: Date.now(), date: today, time: getNowTime(), sender: "user", text };
       if (photo) {
@@ -541,12 +626,16 @@
       document.getElementById("set-apikey").value = state.apiKey;
       document.getElementById("set-model").value = state.model;
       draftEvents = JSON.parse(JSON.stringify(state.events || [])); renderDraftEvents();
-      state.personas.forEach((p, i) => { document.getElementById(`p${i+1}-avatar`).value = p.avatar; document.getElementById(`p${i+1}-name`).value = p.name; document.getElementById(`p${i+1}-style`).value = p.style; });
+      state.personas.forEach((p, i) => {
+        document.getElementById(`p${i+1}-avatar`).value = p.avatar;
+        document.getElementById(`p${i+1}-name`).value = p.name;
+        document.getElementById(`p${i+1}-style`).value = p.style;
+      });
       document.getElementById("settings-modal").classList.add("open");
     }
     function addEventItem() {
       const d = document.getElementById("ev-date").value.trim(), t = document.getElementById("ev-title").value.trim();
-      if (!/^(?:\d{2}-\d{2}|\d{4}-\d{2}-\d{2})$/.test(d) || !t) return alert("請輸入 MM-DD 與活動名稱");
+      if (!d || !t) return alert("請輸入日期（如 12-25）與活動名稱");
       draftEvents.push({ id: Date.now(), date: d, title: t });
       document.getElementById("ev-date").value = ""; document.getElementById("ev-title").value = "";
       renderDraftEvents();
@@ -555,17 +644,28 @@
     function renderDraftEvents() {
       document.getElementById("event-list").innerHTML = draftEvents.map(e => `<div class="event-item"><span><b>${escapeHtml(e.date)}</b> · ${escapeHtml(e.title)}</span><button class="event-del" onclick="removeEventItem(${e.id})">✕</button></div>`).join("");
     }
-    function resetDefaultPersonas() { DEFAULT_PERSONAS.forEach((p, i) => { document.getElementById(`p${i+1}-avatar`).value = p.avatar; document.getElementById(`p${i+1}-name`).value = p.name; document.getElementById(`p${i+1}-style`).value = p.style; }); }
+    function resetDefaultPersonas() {
+      DEFAULT_PERSONAS.forEach((p, i) => {
+        document.getElementById(`p${i+1}-avatar`).value = p.avatar;
+        document.getElementById(`p${i+1}-name`).value = p.name;
+        document.getElementById(`p${i+1}-style`).value = p.style;
+      });
+    }
     function closeModal(id) { document.getElementById(id).classList.remove("open"); }
     function saveSettings() {
       const pin = document.getElementById("set-pin").value.trim();
-      if (/^\d+$/.test(pin)) { state.pin = pin; localStorage.setItem("echo_pin", pin); }
+      if (pin && Number.isFinite(Number(pin))) { state.pin = pin; localStorage.setItem("echo_pin", pin); }
       state.userName = document.getElementById("set-username").value.trim();
       state.roomName = document.getElementById("set-room-name").value.trim() || "深夜秘密小群組";
       state.apiKey = document.getElementById("set-apikey").value.trim();
       state.model = document.getElementById("set-model").value.trim() || DEFAULT_MODEL;
       state.events = JSON.parse(JSON.stringify(draftEvents));
-      state.personas = state.personas.map((p, i) => ({ ...p, avatar: document.getElementById(`p${i+1}-avatar`).value.trim() || p.avatar, name: document.getElementById(`p${i+1}-name`).value.trim() || p.name, style: document.getElementById(`p${i+1}-style`).value.trim() || p.style }));
+      state.personas = state.personas.map((p, i) => ({
+        ...p,
+        avatar: document.getElementById(`p${i+1}-avatar`).value.trim() || p.avatar,
+        name: document.getElementById(`p${i+1}-name`).value.trim() || p.name,
+        style: document.getElementById(`p${i+1}-style`).value.trim() || p.style
+      }));
       localStorage.setItem("echo_username", state.userName); localStorage.setItem("echo_room", state.roomName);
       localStorage.setItem("echo_apikey", state.apiKey); localStorage.setItem("echo_model", state.model);
       localStorage.setItem("echo_events", JSON.stringify(state.events)); localStorage.setItem("echo_personas", JSON.stringify(state.personas));
@@ -591,7 +691,7 @@
           if (typeof data.userName === "string") state.userName = data.userName;
           if (Array.isArray(data.events)) state.events = data.events;
           saveMessages(); await hydratePhotoCache(); renderHeader(); renderEventBanner(); renderMessages(); alert("還原完成！");
-        } catch { alert("檔案格式不正確"); }
+        } catch (err) { alert("檔案格式不正確"); }
       };
       r.readAsText(file);
     }
