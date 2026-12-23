@@ -18,7 +18,7 @@
       --border: #2e3345;
       --danger-bg: #3b141a;
       --danger-border: #f87171;
-      --safe-top-pad: max(50px, calc(env(safe-area-inset-top, 44px) + 8px));
+      --safe-top-pad: max(52px, calc(env(safe-area-inset-top, 44px) + 8px));
       --safe-bottom-pad: max(12px, calc(env(safe-area-inset-bottom, 10px) + 4px));
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -41,13 +41,13 @@
 
     #app-container { display: flex; flex-direction: column; height: 100dvh; max-width: 600px; width: 100%; margin: 0 auto; }
     header { background: var(--bg-card); padding: var(--safe-top-pad) 14px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-    .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+    .header-left { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
     .header-text-wrap { min-width: 0; flex: 1; }
-    .avatars { display: flex; flex-shrink: 0; padding-right: 2px; }
-    .avatar-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; border: 2px solid var(--bg-card); margin-left: -7px; }
+    .avatars { display: flex; flex-shrink: 0; padding-right: 4px; }
+    .avatar-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; border: 2px solid var(--bg-card); margin-left: -6px; }
     .avatar-dot:first-child { margin-left: 0; }
-    .room-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
-    .room-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
+    .room-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+    .room-sub { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
     .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .icon-btn { background: #262a38; border: 1px solid var(--border); color: var(--text-main); padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; }
 
@@ -98,6 +98,7 @@
     #photo-btn { background: #262a38; border: 1px solid var(--border); color: var(--text-main); border-radius: 50%; width: 40px; height: 40px; font-size: 17px; cursor: pointer; flex-shrink: 0; }
     #user-input { flex: 1; background: #11131b; border: 1px solid var(--border); color: var(--text-main); border-radius: 18px; padding: 10px 14px; font-size: 15px; resize: none; max-height: 100px; outline: none; line-height: 1.4; }
     #send-btn { background: var(--accent); color: #0f1117; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 16px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+    #send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
     #lightbox { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.92); z-index: 900; display: none; align-items: center; justify-content: center; padding: 16px; }
     #lightbox.open { display: flex; }
@@ -111,7 +112,6 @@
     .close-btn { background: none; border: none; color: var(--text-muted); font-size: 20px; cursor: pointer; }
     .field-group { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
     .field-group input, .field-group textarea { background: #11131b; border: 1px solid var(--border); color: #fff; padding: 8px 10px; border-radius: 8px; font-size: 13px; }
-    .field-hint { font-size: 11px; color: var(--text-muted); }
     .label-row { display: flex; justify-content: space-between; align-items: center; }
     .mini-link { background: none; border: none; color: var(--accent); font-size: 11px; cursor: pointer; text-decoration: underline; }
     .persona-box { background: #12151f; border: 1px solid #2c3246; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
@@ -240,7 +240,7 @@
         <div class="persona-box"><div class="persona-row"><input type="text" id="p3-avatar" maxlength="4" /><input type="text" id="p3-name" /></div><textarea id="p3-style" rows="2"></textarea></div>
       </div>
       <div class="field-group"><label>Gemini API Key（支援 AQ. 或 AIza 開頭）：</label><input type="password" id="set-apikey" placeholder="AQ.Ab8RN6... 或 AIzaSy..." /></div>
-      <div class="field-group"><label>模型名稱：</label><input type="text" id="set-model" placeholder="gemini-flash-latest" /></div>
+      <div class="field-group"><label>模型名稱：</label><input type="text" id="set-model" placeholder="gemini-3.5-flash-lite" /></div>
       <button type="button" class="btn-primary" onclick="saveSettings()">儲存全部設定</button>
       <div class="btn-row">
         <button type="button" class="btn-secondary" onclick="exportBackup()">⬇️ 匯出永久備份檔</button>
@@ -286,9 +286,9 @@
     }
   </script>
 
-  <!-- 2. 聊天室與設定主程式（支援 AQ. 與 AIza 金鑰） -->
+  <!-- 2. 聊天室與設定主程式 -->
   <script>
-    const DEFAULT_MODEL = "gemini-flash-latest";
+    const DEFAULT_MODEL = "gemini-3.5-flash-lite";
     const DB_NAME = "EchoRoomDB";
     const PHOTO_STORE = "photos";
     const DEFAULT_PERSONAS = [
@@ -312,13 +312,11 @@
       personas: safeJsonParse(localStorage.getItem("echo_personas"), JSON.parse(JSON.stringify(DEFAULT_PERSONAS))),
       messages: safeJsonParse(localStorage.getItem("echo_msgs"), [])
     };
-    if (!Array.isArray(state.personas) || state.personas.length !== 3) {
-      state.personas = JSON.parse(JSON.stringify(DEFAULT_PERSONAS));
-    }
+    if (!Array.isArray(state.personas) || state.personas.length !== 3) state.personas = JSON.parse(JSON.stringify(DEFAULT_PERSONAS));
     if (!Array.isArray(state.messages)) state.messages = [];
     if (!Array.isArray(state.events)) state.events = [];
 
-    let draftEvents = [], pendingPhoto = null, isPickingFile = false, anniversaryRecords = [];
+    let draftEvents = [], pendingPhoto = null, isPickingFile = false, anniversaryRecords = [], isSending = false;
     const photoCache = new Map();
 
     function openPhotoDB() {
@@ -377,6 +375,12 @@
       return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
     function getNowTime() { return new Date().toTimeString().slice(0, 5); }
+    function getTimeContextLabel() {
+      const now = new Date();
+      const h = now.getHours();
+      const period = h < 6 ? "深夜／凌晨" : h < 11 ? "上午" : h < 13 ? "中午左右" : h < 17 ? "下午" : h < 20 ? "傍晚" : "晚上";
+      return `${now.toISOString().slice(0, 10)} ${getNowTime()}（${period}）`;
+    }
     function saveMessages() { try { localStorage.setItem("echo_msgs", JSON.stringify(state.messages)); } catch (e) {} }
 
     function renderHeader() {
@@ -515,68 +519,94 @@
         : { p1: `${who}先深呼吸，我在這～`, p2: `真的假的太扯了吧！`, p3: `先把雜音關掉，你現在心情最大。` };
       return chosen.map(p => ({ sender: p.id, text: pool[p.id] || pool.p1 }));
     }
-    async function fetchRealAIReply(userText, mood, photoObj, chosen) {
+
+    async function fetchRealAIReply(userText, mood, photoObj, chosen, retryCount = 0) {
       const model = (state.model || DEFAULT_MODEL).trim();
       const apiKey = (state.apiKey || "").trim();
+      const timeLabel = getTimeContextLabel();
       const orderHint = JSON.stringify(chosen.map(p => ({ sender: p.id, text: "..." })));
-      const prompt = `扮演台灣死黨群組（${chosen.map(p => `${p.id}:${p.name}（${p.style}）`).join(" / ")}）。每人回 15～45 字口語短句，語氣模式 ${mood}。我剛發了${photoObj ? "照片" : ""}${userText ? `：「${userText}」` : ""}。只回傳純 JSON 陣列：${orderHint}`;
+      const prompt = `現在時間是 ${timeLabel}。請嚴格依照目前時段說話，不要在上午或中午提晚餐、宵夜或睡前話題。扮演台灣死黨群組（${chosen.map(p => `${p.id}:${p.name}（${p.style}）`).join(" / ")}）。每人回 15～45 字口語短句，語氣模式 ${mood}。我剛發了${photoObj ? "照片" : ""}${userText ? `：「${userText}」` : ""}。只回傳純 JSON 陣列：${orderHint}`;
       const parts = [{ text: prompt }];
       if (photoObj && photoObj.base64) parts.push({ inlineData: { mimeType: photoObj.mimeType, data: photoObj.base64 } });
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
       try {
-        // 使用 x-goog-api-key 標頭，同時相容新版 AQ. 金鑰與傳統 AIza 金鑰
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "x-goog-api-key": apiKey
-          },
-          body: JSON.stringify({ contents: [{ parts }] })
+          headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+          body: JSON.stringify({ contents: [{ parts }] }),
+          signal: controller.signal
         });
         const data = await res.json().catch(() => ({}));
+        if (res.status === 503 && retryCount < 1) {
+          clearTimeout(timer);
+          await new Promise(r => setTimeout(r, 1500));
+          return fetchRealAIReply(userText, mood, photoObj, chosen, retryCount + 1);
+        }
         if (!res.ok) {
           appendSystemError(`[API 錯誤 ${res.status}] ${data?.error?.message || res.statusText}`);
-          return generateSimulatedReply(mood, Boolean(photoObj), chosen);
+          return [];
         }
         const raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/```json|```/g, "").trim();
-        let parsed;
         try {
-          parsed = JSON.parse(raw);
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) && parsed.length ? parsed : [];
         } catch (e) {
           return chosen.map((p, i) => ({ sender: p.id, text: i === 0 ? raw.slice(0, 80) : "附議樓上，完全挺你。" }));
         }
-        return Array.isArray(parsed) && parsed.length ? parsed : generateSimulatedReply(mood, Boolean(photoObj), chosen);
       } catch (e) {
-        appendSystemError(`[連線錯誤] ${e.message}`);
-        return generateSimulatedReply(mood, Boolean(photoObj), chosen);
+        appendSystemError(e.name === "AbortError" ? "[連線逾時] 超過 15 秒未回應，請再試一次" : `[連線錯誤] ${e.message}`);
+        return [];
+      } finally {
+        clearTimeout(timer);
       }
     }
+
     async function sendMessage() {
+      if (isSending) return;
       const input = document.getElementById("user-input");
       const text = input.value.trim(), photo = pendingPhoto;
       if (!text && !photo) return;
-      input.value = ""; clearPendingPhoto();
-      if (text && CRISIS_KEYWORDS.some(k => text.indexOf(k) !== -1)) document.getElementById("crisis-banner").style.display = "block";
-      const today = new Date().toISOString().slice(0, 10);
-      const userMsg = { id: Date.now(), date: today, time: getNowTime(), sender: "user", text };
-      if (photo) {
-        const pid = `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-        await savePhotoToDB(pid, photo.dataUrl, photo.mimeType).catch(() => {});
-        userMsg.photoId = pid;
-      }
-      state.messages.push(userMsg); saveMessages(); renderMessages();
-      const mood = document.getElementById("mood-slider").value, chosen = pickRandomParticipants();
-      const replies = state.apiKey.trim()
-        ? await fetchRealAIReply(text, mood, photo, chosen)
-        : generateSimulatedReply(mood, Boolean(photo), chosen);
-      for (const rep of replies) {
-        const p = state.personas.find(x => x.id === rep.sender) || chosen[0];
-        document.getElementById("typing-indicator").innerHTML = `${escapeHtml(p.name)} 正在輸入中 <span class="dots"><span></span><span></span><span></span></span>`;
-        await new Promise(r => setTimeout(r, 700));
+
+      isSending = true;
+      const sendBtn = document.getElementById("send-btn");
+      if (sendBtn) sendBtn.disabled = true;
+
+      try {
+        input.value = ""; clearPendingPhoto();
+        if (text && CRISIS_KEYWORDS.some(k => text.indexOf(k) !== -1)) document.getElementById("crisis-banner").style.display = "block";
+        const today = new Date().toISOString().slice(0, 10);
+        const userMsg = { id: Date.now(), date: today, time: getNowTime(), sender: "user", text };
+        if (photo) {
+          const pid = `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+          await savePhotoToDB(pid, photo.dataUrl, photo.mimeType).catch(() => {});
+          userMsg.photoId = pid;
+        }
+        state.messages.push(userMsg); saveMessages(); renderMessages();
+
+        const mood = document.getElementById("mood-slider").value, chosen = pickRandomParticipants();
+        const replies = state.apiKey.trim()
+          ? await fetchRealAIReply(text, mood, photo, chosen)
+          : generateSimulatedReply(mood, Boolean(photo), chosen);
+
+        if (!replies.length) return;
+
+        for (const rep of replies) {
+          const p = state.personas.find(x => x.id === rep.sender) || chosen[0];
+          document.getElementById("typing-indicator").innerHTML = `${escapeHtml(p.name)} 正在輸入中 <span class="dots"><span></span><span></span><span></span></span>`;
+          await new Promise(r => setTimeout(r, 700));
+          document.getElementById("typing-indicator").innerHTML = "";
+          state.messages.push({ id: Date.now() + Math.random(), date: today, time: getNowTime(), sender: p.id, text: rep.text });
+          saveMessages(); renderMessages();
+        }
+      } finally {
         document.getElementById("typing-indicator").innerHTML = "";
-        state.messages.push({ id: Date.now() + Math.random(), date: today, time: getNowTime(), sender: p.id, text: rep.text });
-        saveMessages(); renderMessages();
+        isSending = false;
+        if (sendBtn) sendBtn.disabled = false;
       }
     }
+
     function checkAnniversary() {
       const md = new Date().toISOString().slice(5, 10), full = new Date().toISOString().slice(0, 10);
       anniversaryRecords = state.messages.filter(m => m && m.date && m.date.slice(5, 10) === md && m.date !== full && m.sender !== "system_error");
