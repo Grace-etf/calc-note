@@ -165,8 +165,8 @@
         </div>
       </div>
       <div class="header-actions">
-        <button class="icon-btn" onclick="openSettings()">⚙️ 設定</button>
-        <button class="icon-btn" onclick="lockApp()">🔒 偽裝</button>
+        <button type="button" class="icon-btn" id="btn-settings" onclick="openSettings()">⚙️ 設定</button>
+        <button type="button" class="icon-btn" id="btn-lock" onclick="lockApp()">🔒 偽裝</button>
       </div>
     </header>
 
@@ -202,7 +202,7 @@
       <button type="button" id="photo-btn" onclick="triggerPhotoPicker()" title="傳照片">📷</button>
       <input type="file" id="photo-input" accept="image/*" style="display:none" onchange="handlePhotoSelect(event)" />
       <textarea id="user-input" rows="1" placeholder="把心事或照片丟進來，這裡沒有外人…" onkeydown="handleKey(event)"></textarea>
-      <button id="send-btn" onclick="sendMessage()">↑</button>
+      <button type="button" id="send-btn" onclick="sendMessage()">↑</button>
     </footer>
   </div>
 
@@ -239,62 +239,34 @@
         <div class="persona-box"><div class="persona-row"><input type="text" id="p2-avatar" maxlength="4" /><input type="text" id="p2-name" /></div><textarea id="p2-style" rows="2"></textarea></div>
         <div class="persona-box"><div class="persona-row"><input type="text" id="p3-avatar" maxlength="4" /><input type="text" id="p3-name" /></div><textarea id="p3-style" rows="2"></textarea></div>
       </div>
-      <div class="field-group"><label>Gemini API Key：</label><input type="password" id="set-apikey" placeholder="AIzaSy..." /></div>
+      <div class="field-group"><label>Gemini API Key（支援 AQ. 或 AIza 開頭）：</label><input type="password" id="set-apikey" placeholder="AQ.Ab8RN6... 或 AIzaSy..." /></div>
       <div class="field-group"><label>模型名稱：</label><input type="text" id="set-model" placeholder="gemini-flash-latest" /></div>
-      <button class="btn-primary" onclick="saveSettings()">儲存全部設定</button>
+      <button type="button" class="btn-primary" onclick="saveSettings()">儲存全部設定</button>
       <div class="btn-row">
-        <button class="btn-secondary" onclick="exportBackup()">⬇️ 匯出永久備份檔</button>
-        <button class="btn-secondary" onclick="triggerImportPicker()">⬆️ 匯入還原備份</button>
+        <button type="button" class="btn-secondary" onclick="exportBackup()">⬇️ 匯出永久備份檔</button>
+        <button type="button" class="btn-secondary" onclick="triggerImportPicker()">⬆️ 匯入還原備份</button>
         <input type="file" id="import-file" accept=".json" style="display:none" onchange="importBackup(event)" />
       </div>
-      <button class="btn-danger" onclick="clearAllHistory()">🗑️ 一鍵清空所有對話與照片</button>
+      <button type="button" class="btn-danger" onclick="clearAllHistory()">🗑️ 一鍵清空所有對話與照片</button>
     </div>
   </div>
 
-  <!-- 1. 獨立計算機引擎（絕對優先載入，永不卡死） -->
+  <!-- 1. 獨立計算機引擎 -->
   <script>
-    var calcCurrent = "0";
-    var calcPrev = null;
-    var calcOperator = null;
-    var calcResetNext = false;
-
-    function updateCalcDisplay() {
-      var el = document.getElementById("calc-display");
-      if (el) el.textContent = calcCurrent;
-    }
-    function resetCalcState() {
-      calcCurrent = "0";
-      calcPrev = null;
-      calcOperator = null;
-      calcResetNext = false;
-      updateCalcDisplay();
-    }
+    var calcCurrent = "0", calcPrev = null, calcOperator = null, calcResetNext = false;
+    function updateCalcDisplay() { var el = document.getElementById("calc-display"); if (el) el.textContent = calcCurrent; }
+    function resetCalcState() { calcCurrent = "0"; calcPrev = null; calcOperator = null; calcResetNext = false; updateCalcDisplay(); }
     function calcNum(num) {
-      if (calcResetNext) {
-        calcCurrent = num === "." ? "0." : num;
-        calcResetNext = false;
-      } else {
-        if (num === "." && calcCurrent.indexOf(".") !== -1) return;
-        calcCurrent = (calcCurrent === "0" && num !== ".") ? num : calcCurrent + num;
-      }
+      if (calcResetNext) { calcCurrent = num === "." ? "0." : num; calcResetNext = false; }
+      else { if (num === "." && calcCurrent.indexOf(".") !== -1) return; calcCurrent = (calcCurrent === "0" && num !== ".") ? num : calcCurrent + num; }
       updateCalcDisplay();
     }
     function calcAction(act) {
-      if (act === "AC") {
-        resetCalcState();
-      } else if (act === "±") {
-        calcCurrent = String(parseFloat(calcCurrent || "0") * -1);
-        updateCalcDisplay();
-      } else if (act === "%") {
-        calcCurrent = String(parseFloat(calcCurrent || "0") / 100);
-        updateCalcDisplay();
-      }
+      if (act === "AC") resetCalcState();
+      else if (act === "±") { calcCurrent = String(parseFloat(calcCurrent || "0") * -1); updateCalcDisplay(); }
+      else if (act === "%") { calcCurrent = String(parseFloat(calcCurrent || "0") / 100); updateCalcDisplay(); }
     }
-    function calcOp(op) {
-      calcPrev = parseFloat(calcCurrent || "0");
-      calcOperator = op;
-      calcResetNext = true;
-    }
+    function calcOp(op) { calcPrev = parseFloat(calcCurrent || "0"); calcOperator = op; calcResetNext = true; }
     function calcEqual() {
       var savedPin = localStorage.getItem("echo_pin") || "1314";
       if (calcCurrent === savedPin && calcOperator === null) {
@@ -303,22 +275,18 @@
         return;
       }
       if (calcOperator && calcPrev !== null) {
-        var curr = parseFloat(calcCurrent || "0");
-        var res = 0;
+        var curr = parseFloat(calcCurrent || "0"), res = 0;
         if (calcOperator === "+") res = calcPrev + curr;
         else if (calcOperator === "-") res = calcPrev - curr;
         else if (calcOperator === "*") res = calcPrev * curr;
         else res = (curr === 0) ? "Error" : (calcPrev / curr);
         calcCurrent = (typeof res === "number") ? String(Number(res.toFixed(6))) : res;
-        calcOperator = null;
-        calcPrev = null;
-        calcResetNext = true;
-        updateCalcDisplay();
+        calcOperator = null; calcPrev = null; calcResetNext = true; updateCalcDisplay();
       }
     }
   </script>
 
-  <!-- 2. 聊天室與設定主程式 -->
+  <!-- 2. 聊天室與設定主程式（支援 AQ. 與 AIza 金鑰） -->
   <script>
     const DEFAULT_MODEL = "gemini-flash-latest";
     const DB_NAME = "EchoRoomDB";
@@ -331,12 +299,7 @@
     const CRISIS_KEYWORDS = ["想死", "不想活", "去死", "結束生命", "自殺", "自殘", "割腕", "跳樓", "輕生", "活不下去", "撐不下去"];
 
     function safeJsonParse(str, fallback) {
-      try {
-        const val = JSON.parse(str);
-        return val !== null ? val : fallback;
-      } catch (e) {
-        return fallback;
-      }
+      try { const v = JSON.parse(str); return v !== null ? v : fallback; } catch (e) { return fallback; }
     }
 
     let state = {
@@ -349,6 +312,11 @@
       personas: safeJsonParse(localStorage.getItem("echo_personas"), JSON.parse(JSON.stringify(DEFAULT_PERSONAS))),
       messages: safeJsonParse(localStorage.getItem("echo_msgs"), [])
     };
+    if (!Array.isArray(state.personas) || state.personas.length !== 3) {
+      state.personas = JSON.parse(JSON.stringify(DEFAULT_PERSONAS));
+    }
+    if (!Array.isArray(state.messages)) state.messages = [];
+    if (!Array.isArray(state.events)) state.events = [];
 
     let draftEvents = [], pendingPhoto = null, isPickingFile = false, anniversaryRecords = [];
     const photoCache = new Map();
@@ -358,9 +326,7 @@
         if (!window.indexedDB) return reject(new Error("無 IndexedDB"));
         const req = indexedDB.open(DB_NAME, 1);
         req.onupgradeneeded = () => {
-          if (!req.result.objectStoreNames.contains(PHOTO_STORE)) {
-            req.result.createObjectStore(PHOTO_STORE, { keyPath: "id" });
-          }
+          if (!req.result.objectStoreNames.contains(PHOTO_STORE)) req.result.createObjectStore(PHOTO_STORE, { keyPath: "id" });
         };
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
@@ -404,31 +370,31 @@
       });
     }
     async function hydratePhotoCache() {
-      const ids = [...new Set(state.messages.map(m => m.photoId).filter(Boolean))];
+      const ids = [...new Set(state.messages.map(m => m && m.photoId).filter(Boolean))];
       await Promise.all(ids.map(id => getPhotoFromDB(id).catch(() => {})));
     }
     function escapeHtml(s) {
-      return String(s).replace(/[&<>"']/g, m => ({ "&":"&","<":"<",">":">",'"':""","'":"'" }[m]));
+      return String(s == null ? "" : s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
     function getNowTime() { return new Date().toTimeString().slice(0, 5); }
     function saveMessages() { try { localStorage.setItem("echo_msgs", JSON.stringify(state.messages)); } catch (e) {} }
 
+    function renderHeader() {
+      document.getElementById("room-title-text").innerText = `${state.roomName} (${state.personas.length + 1})`;
+      const datesCount = new Set(state.messages.map(m => m && m.date).filter(Boolean)).size;
+      document.getElementById("room-count-sub").innerText = `${state.userName ? state.userName + " · " : ""}${datesCount} 天 · ${state.messages.length} 則`;
+      document.getElementById("header-avatars").innerHTML = state.personas.map(p => `<div class="avatar-dot" style="background:${p.color};">${escapeHtml(p.avatar)}</div>`).join("");
+    }
+
     async function initData() {
       if (state.messages.length === 0) {
         const today = new Date().toISOString().slice(0, 10);
-        state.messages = [
-          { id: 1, date: today, time: getNowTime(), sender: "p1", text: "歡迎回來，秘密基地已就緒。" }
-        ];
+        state.messages = [{ id: 1, date: today, time: getNowTime(), sender: "p1", text: "歡迎回來，秘密基地已就緒。" }];
         saveMessages();
       }
-      await hydratePhotoCache().catch(() => {});
       renderHeader(); renderEventBanner(); renderMessages(); checkAnniversary();
-    }
-    function renderHeader() {
-      document.getElementById("room-title-text").innerText = `${state.roomName} (${state.personas.length + 1})`;
-      const datesCount = new Set(state.messages.map(m => m.date)).size;
-      document.getElementById("room-count-sub").innerText = `${state.userName ? state.userName + " · " : ""}${datesCount} 天 · ${state.messages.length} 則`;
-      document.getElementById("header-avatars").innerHTML = state.personas.map(p => `<div class="avatar-dot" style="background:${p.color};">${escapeHtml(p.avatar)}</div>`).join("");
+      await hydratePhotoCache().catch(() => {});
+      renderMessages();
     }
 
     function lockApp() {
@@ -491,9 +457,7 @@
       let target = null;
       if (parts.length === 2 && parts[0] >= 1 && parts[1] >= 1) {
         target = new Date(now.getFullYear(), parts[0] - 1, parts[1]);
-        if (Math.round((target - start) / 86400000) < -withinDays) {
-          target = new Date(now.getFullYear() + 1, parts[0] - 1, parts[1]);
-        }
+        if (Math.round((target - start) / 86400000) < -withinDays) target = new Date(now.getFullYear() + 1, parts[0] - 1, parts[1]);
       } else if (parts.length === 3 && parts[0] >= 2000) {
         target = new Date(parts[0], parts[1] - 1, parts[2]);
       }
@@ -521,17 +485,18 @@
       const box = document.getElementById("chat-box"); box.innerHTML = "";
       let lastDate = "";
       state.messages.forEach(m => {
+        if (!m) return;
         if (m.date !== lastDate) { box.innerHTML += `<div class="date-divider">${escapeHtml(m.date)}</div>`; lastDate = m.date; }
         const row = document.createElement("div");
         if (m.sender === "system_error") { row.className = "system-error"; row.innerText = m.text; }
         else if (m.sender === "user") {
           const src = m.photoId ? (photoCache.get(m.photoId) || "") : (m.image || "");
           row.className = "msg-row user";
-          row.innerHTML = `<div class="msg-content">${src ? `<img class="msg-photo" src="${src}" onclick="openLightbox(this.src)" />` : ""}${m.text ? `<div class="msg-bubble">${escapeHtml(m.text)}</div>` : ""}</div><span class="msg-time">${m.time}</span>`;
+          row.innerHTML = `<div class="msg-content">${src ? `<img class="msg-photo" src="${src}" onclick="openLightbox(this.src)" />` : ""}${m.text ? `<div class="msg-bubble">${escapeHtml(m.text)}</div>` : ""}</div><span class="msg-time">${m.time || ""}</span>`;
         } else {
           const p = state.personas.find(x => x.id === m.sender) || state.personas[0];
           row.className = "msg-row ai";
-          row.innerHTML = `<div class="msg-avatar" style="background:${p.color};">${escapeHtml(p.avatar)}</div><div class="msg-content"><div class="msg-sender">${escapeHtml(p.name)}</div><div class="msg-bubble">${escapeHtml(m.text)}</div></div><span class="msg-time">${m.time}</span>`;
+          row.innerHTML = `<div class="msg-avatar" style="background:${p.color};">${escapeHtml(p.avatar)}</div><div class="msg-content"><div class="msg-sender">${escapeHtml(p.name)}</div><div class="msg-bubble">${escapeHtml(m.text)}</div></div><span class="msg-time">${m.time || ""}</span>`;
         }
         box.appendChild(row);
       });
@@ -558,8 +523,14 @@
       const parts = [{ text: prompt }];
       if (photoObj && photoObj.base64) parts.push({ inlineData: { mimeType: photoObj.mimeType, data: photoObj.base64 } });
       try {
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ contents: [{ parts }] })
+        // 使用 x-goog-api-key 標頭，同時相容新版 AQ. 金鑰與傳統 AIza 金鑰
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({ contents: [{ parts }] })
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
@@ -608,7 +579,7 @@
     }
     function checkAnniversary() {
       const md = new Date().toISOString().slice(5, 10), full = new Date().toISOString().slice(0, 10);
-      anniversaryRecords = state.messages.filter(m => m.date.slice(5, 10) === md && m.date !== full && m.sender !== "system_error");
+      anniversaryRecords = state.messages.filter(m => m && m.date && m.date.slice(5, 10) === md && m.date !== full && m.sender !== "system_error");
       const b = document.getElementById("memory-banner");
       if (!anniversaryRecords.length) { b.style.display = "none"; return; }
       b.style.display = "flex";
@@ -642,7 +613,7 @@
     }
     function removeEventItem(id) { draftEvents = draftEvents.filter(e => e.id !== id); renderDraftEvents(); }
     function renderDraftEvents() {
-      document.getElementById("event-list").innerHTML = draftEvents.map(e => `<div class="event-item"><span><b>${escapeHtml(e.date)}</b> · ${escapeHtml(e.title)}</span><button class="event-del" onclick="removeEventItem(${e.id})">✕</button></div>`).join("");
+      document.getElementById("event-list").innerHTML = draftEvents.map(e => `<div class="event-item"><span><b>${escapeHtml(e.date)}</b> · ${escapeHtml(e.title)}</span><button type="button" class="event-del" onclick="removeEventItem(${e.id})">✕</button></div>`).join("");
     }
     function resetDefaultPersonas() {
       DEFAULT_PERSONAS.forEach((p, i) => {
@@ -699,7 +670,8 @@
       if (!confirm("確定清空所有對話與照片？")) return;
       state.messages = []; saveMessages(); await clearPhotosDB().catch(() => {}); await initData(); closeModal("settings-modal");
     }
-    initData();
+
+    initData().catch(err => console.error("initData error:", err));
   </script>
 </body>
 </html>
