@@ -60,16 +60,16 @@
       position: relative;
       z-index: 20;
       background: var(--bg-card);
-      padding: var(--safe-top-pad) 14px 12px;
+      padding: var(--safe-top-pad) 14px 10px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .header-left { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1; }
+    .header-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
     .header-text-wrap { min-width: 0; flex: 1; }
-    .avatars { display: flex; flex-shrink: 0; padding-right: 4px; }
+    .avatars { display: flex; flex-shrink: 0; padding-right: 2px; }
     .avatar-dot { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; border: 2px solid var(--bg-card); margin-left: -6px; }
     .avatar-dot:first-child { margin-left: 0; }
     .room-title { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
@@ -77,10 +77,52 @@
     .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
     .icon-btn { background: #262a38; border: 1px solid var(--border); color: var(--text-main); padding: 6px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; white-space: nowrap; flex-shrink: 0; display: inline-flex; align-items: center; gap: 3px; }
 
-    .mood-bar { background: #151822; padding: 8px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; font-size: 12px; }
-    .mood-bar span { white-space: nowrap; }
-    .mood-bar input[type="range"] { flex: 1; min-width: 60px; accent-color: var(--accent); cursor: pointer; }
-    .mood-label { min-width: 90px; text-align: right; color: var(--accent); font-weight: 600; white-space: nowrap; }
+    /* 1對1 私聊與群組切換列 */
+    .room-tabs {
+      background: #161923;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .room-tabs::-webkit-scrollbar { display: none; }
+    .room-tab {
+      background: #222634;
+      border: 1px solid #2e3447;
+      color: var(--text-muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .room-tab.active {
+      background: rgba(129, 140, 248, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .mood-bar { background: #131620; padding: 7px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; font-size: 11px; }
+    .mood-bar span { white-space: nowrap; color: var(--text-muted); }
+    .mood-bar input[type="range"] { flex: 1; min-width: 50px; accent-color: var(--accent); cursor: pointer; }
+    .mood-label { color: var(--accent) !important; font-weight: 600; white-space: nowrap; }
+    .reset-topic-btn {
+      background: rgba(129, 140, 248, 0.14);
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      color: #c7d2fe;
+      padding: 3px 8px;
+      border-radius: 7px;
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .reset-topic-btn:active { transform: scale(0.96); }
 
     #crisis-banner { display: none; background: var(--danger-bg); border-bottom: 1px solid var(--danger-border); padding: 12px 14px; font-size: 12px; line-height: 1.5; color: #fecaca; }
     .crisis-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 4px; }
@@ -95,10 +137,17 @@
     .memory-preview { color: #d1d5db; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .memory-btn { background: var(--accent); color: #0f1117; border: none; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap; }
 
-    #chat-box { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+    #chat-box { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
     .date-divider { text-align: center; font-size: 11px; color: var(--text-muted); margin: 4px 0; }
+    .topic-divider {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 11px; color: #818cf8; margin: 6px 0; opacity: 0.85;
+    }
+    .topic-divider::before, .topic-divider::after {
+      content: ""; flex: 1; height: 1px; background: rgba(129, 140, 248, 0.28);
+    }
     .system-error { align-self: center; max-width: 94%; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(248, 113, 113, 0.45); color: #fecaca; padding: 10px 12px; border-radius: 10px; font-size: 12px; line-height: 1.5; }
-    .msg-row { display: flex; gap: 10px; max-width: 86%; animation: popIn 0.25s ease; }
+    .msg-row { display: flex; gap: 10px; max-width: 88%; animation: popIn 0.25s ease; }
     .msg-row.user { align-self: flex-end; flex-direction: row-reverse; }
     @keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     .msg-avatar { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
@@ -106,6 +155,16 @@
     .msg-sender { font-size: 11px; color: var(--text-muted); padding-left: 4px; }
     .msg-bubble { background: var(--bg-bubble-ai); padding: 10px 14px; border-radius: 16px; border-top-left-radius: 4px; font-size: 14px; line-height: 1.5; word-break: break-word; }
     .msg-row.user .msg-bubble { background: var(--bg-bubble-user); border-radius: 16px; border-top-right-radius: 4px; color: #fff; }
+    /* WHIF 式心理小劇場／動作旁白 */
+    .msg-monologue {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.12);
+      font-size: 11.5px;
+      font-style: italic;
+      color: #a5b4fc;
+      line-height: 1.4;
+    }
     .msg-photo { max-width: 240px; max-height: 260px; border-radius: 12px; object-fit: cover; display: block; border: 1px solid rgba(255,255,255,0.12); cursor: pointer; }
     .msg-time { font-size: 10px; color: #6b7280; align-self: flex-end; padding: 0 4px; }
 
@@ -196,11 +255,15 @@
       </div>
     </header>
 
+    <!-- 群組 / 1對1 私聊切換列 -->
+    <div class="room-tabs" id="room-tabs"></div>
+
     <div class="mood-bar">
       <span>純拍拍</span>
       <input type="range" id="mood-slider" min="1" max="3" value="1" oninput="updateMoodLabel()" />
-      <span>理性拆解</span>
+      <span>理性</span>
       <span class="mood-label" id="mood-text">100% 護短順毛</span>
+      <button type="button" class="reset-topic-btn" onclick="insertTopicReset()" title="不刪紀錄，僅讓AI從現在起重新記憶">🧹 換話題</button>
     </div>
 
     <div id="crisis-banner">
@@ -238,7 +301,7 @@
     <div class="modal-card">
       <div class="modal-header"><h3>🕰️ 歷年同日回顧（永久留存）</h3><button class="close-btn" onclick="closeModal('memory-modal')">✕</button></div>
       <div id="memory-list"></div>
-      <button class="btn-primary" onclick="bringMemoryToChat()">把這段回憶拉回群組繼續聊</button>
+      <button class="btn-primary" onclick="bringMemoryToChat()">把這段回憶拉回目前聊天室繼續聊</button>
     </div>
   </div>
 
@@ -318,9 +381,9 @@
     const DB_NAME = "EchoRoomDB";
     const PHOTO_STORE = "photos";
     const DEFAULT_PERSONAS = [
-      { id: "p1", name: "阿澤", avatar: "🐻", color: "#2563eb", style: "像認識十年的超熟青梅竹馬，口語短句（20～40字），無條件偏心、先拍拍順毛。" },
+      { id: "p1", name: "阿澤", avatar: "🐻", color: "#2563eb", style: "像認識十年的超熟青梅竹馬，口語短句，無條件偏心、先拍拍順毛。" },
       { id: "p2", name: "小滿", avatar: "🦊", color: "#db2777", style: "講話直接、超會接梗吐槽的死黨，語氣像台灣女生在私密群組傳 LINE。" },
-      { id: "p3", name: "老K", avatar: "🦉", color: "#059669", style: "平常潛水、一開口神補刀的冷面笑匠軍師，精簡犀利（15～35字）。" }
+      { id: "p3", name: "老K", avatar: "🦉", color: "#059669", style: "平常潛水、一開口神補刀的冷面笑匠軍師，精簡犀利。" }
     ];
     const CRISIS_KEYWORDS = ["想死", "不想活", "去死", "結束生命", "自殺", "自殘", "割腕", "跳樓", "輕生", "活不下去", "撐不下去"];
 
@@ -334,6 +397,7 @@
       roomName: localStorage.getItem("echo_room") || "深夜秘密小群組",
       apiKey: localStorage.getItem("echo_apikey") || "",
       model: localStorage.getItem("echo_model") || DEFAULT_MODEL,
+      activeChannel: localStorage.getItem("echo_channel") || "group", // "group" | "p1" | "p2" | "p3"
       events: safeJsonParse(localStorage.getItem("echo_events"), []),
       personas: safeJsonParse(localStorage.getItem("echo_personas"), JSON.parse(JSON.stringify(DEFAULT_PERSONAS))),
       messages: safeJsonParse(localStorage.getItem("echo_msgs"), [])
@@ -409,20 +473,64 @@
     }
     function saveMessages() { try { localStorage.setItem("echo_msgs", JSON.stringify(state.messages)); } catch (e) {} }
 
+    function getChannelMessages(ch = state.activeChannel) {
+      return state.messages.filter(m => m && (m.channel || "group") === ch);
+    }
+
+    function renderRoomTabs() {
+      const container = document.getElementById("room-tabs");
+      const tabs = [
+        { id: "group", label: `👥 ${state.personas.length + 1}人群組` },
+        ...state.personas.map(p => ({ id: p.id, label: `${p.avatar} ${p.name} 1對1` }))
+      ];
+      container.innerHTML = tabs.map(t =>
+        `<button type="button" class="room-tab ${state.activeChannel === t.id ? "active" : ""}" onclick="switchChannel('${t.id}')">${escapeHtml(t.label)}</button>`
+      ).join("");
+    }
+
+    function switchChannel(ch) {
+      if (isSending) return;
+      state.activeChannel = ch;
+      localStorage.setItem("echo_channel", ch);
+      renderRoomTabs();
+      renderMessages();
+    }
+
     function renderHeader() {
-      document.getElementById("room-title-text").innerText = `${state.roomName} (${state.personas.length + 1})`;
-      const datesCount = new Set(state.messages.map(m => m && m.date).filter(Boolean)).size;
-      document.getElementById("room-count-sub").innerText = `${state.userName ? state.userName + " · " : ""}${datesCount} 天 · ${state.messages.length} 則`;
-      document.getElementById("header-avatars").innerHTML = state.personas.map(p => `<div class="avatar-dot" style="background:${p.color};">${escapeHtml(p.avatar)}</div>`).join("");
+      const chMsgs = getChannelMessages();
+      const realMsgs = chMsgs.filter(m => m.sender !== "topic_reset" && m.sender !== "system_error");
+      const datesCount = new Set(realMsgs.map(m => m.date).filter(Boolean)).size;
+      const subPrefix = state.userName ? `${state.userName} · ` : "";
+
+      if (state.activeChannel === "group") {
+        document.getElementById("room-title-text").innerText = `${state.roomName} (${state.personas.length + 1})`;
+        document.getElementById("room-count-sub").innerText = `${subPrefix}${datesCount} 天 · ${realMsgs.length} 則`;
+        document.getElementById("header-avatars").innerHTML = state.personas.map(p => `<div class="avatar-dot" style="background:${p.color};">${escapeHtml(p.avatar)}</div>`).join("");
+        document.getElementById("user-input").placeholder = "把心事或照片丟進群組，這裡沒有外人…";
+      } else {
+        const p = state.personas.find(x => x.id === state.activeChannel) || state.personas[0];
+        document.getElementById("room-title-text").innerText = `${p.name} · 專屬私聊`;
+        document.getElementById("room-count-sub").innerText = `${subPrefix}1對1 房間 · ${realMsgs.length} 則`;
+        document.getElementById("header-avatars").innerHTML = `<div class="avatar-dot" style="background:${p.color};">${escapeHtml(p.avatar)}</div>`;
+        document.getElementById("user-input").placeholder = `單獨私訊給 ${p.name}…`;
+      }
     }
 
     async function initData() {
       if (state.messages.length === 0) {
         const today = new Date().toISOString().slice(0, 10);
-        state.messages = [{ id: 1, date: today, time: getNowTime(), sender: "p1", text: "歡迎回來，秘密基地已就緒。" }];
+        state.messages = [{
+          id: 1,
+          channel: "group",
+          date: today,
+          time: getNowTime(),
+          sender: "p1",
+          text: "歡迎回來，秘密基地已就緒。",
+          monologue: "看到你上線，嘴角忍不住先揚了一下。"
+        }];
         saveMessages();
       }
-      renderHeader(); renderEventBanner(); renderMessages(); checkAnniversary();
+      renderRoomTabs(); renderHeader(); renderEventBanner(); renderMessages(); checkAnniversary();
       await hydratePhotoCache().catch(() => {});
       renderMessages();
     }
@@ -448,6 +556,24 @@
       const map = { "1": "100% 護短順毛", "2": "溫暖＋溫和建議", "3": "清醒理性拆解" };
       document.getElementById("mood-text").innerText = map[document.getElementById("mood-slider").value];
     }
+
+    // 不刪紀錄的「換話題」分界線
+    function insertTopicReset() {
+      if (isSending) return;
+      const chMsgs = getChannelMessages();
+      if (chMsgs.length && chMsgs[chMsgs.length - 1].sender === "topic_reset") return;
+      state.messages.push({
+        id: Date.now() + Math.random(),
+        channel: state.activeChannel,
+        date: new Date().toISOString().slice(0, 10),
+        time: getNowTime(),
+        sender: "topic_reset",
+        text: "── 換個話題（舊紀錄保留，AI 從這裡重新記憶）──"
+      });
+      saveMessages();
+      renderMessages();
+    }
+
     function compressImageFile(file, maxEdge = 800, quality = 0.72) {
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -508,15 +634,30 @@
       document.getElementById("event-banner-text").innerText = up.map(e => `${formatDiffLabel(e.diff)}：${e.title}`).join("、");
     }
     function appendSystemError(text) {
-      state.messages.push({ id: Date.now() + Math.random(), date: new Date().toISOString().slice(0, 10), time: getNowTime(), sender: "system_error", text });
+      state.messages.push({
+        id: Date.now() + Math.random(),
+        channel: state.activeChannel,
+        date: new Date().toISOString().slice(0, 10),
+        time: getNowTime(),
+        sender: "system_error",
+        text
+      });
       saveMessages(); renderMessages();
     }
     function renderMessages() {
       const box = document.getElementById("chat-box"); box.innerHTML = "";
+      const chMsgs = getChannelMessages();
       let lastDate = "";
-      state.messages.forEach(m => {
+      chMsgs.forEach(m => {
         if (!m) return;
         if (m.date !== lastDate) { box.innerHTML += `<div class="date-divider">${escapeHtml(m.date)}</div>`; lastDate = m.date; }
+        if (m.sender === "topic_reset") {
+          const div = document.createElement("div");
+          div.className = "topic-divider";
+          div.innerText = "換個話題 · AI 記憶已重新計算";
+          box.appendChild(div);
+          return;
+        }
         const row = document.createElement("div");
         if (m.sender === "system_error") { row.className = "system-error"; row.innerText = m.text; }
         else if (m.sender === "user") {
@@ -525,35 +666,113 @@
           row.innerHTML = `<div class="msg-content">${src ? `<img class="msg-photo" src="${src}" onclick="openLightbox(this.src)" />` : ""}${m.text ? `<div class="msg-bubble">${escapeHtml(m.text)}</div>` : ""}</div><span class="msg-time">${m.time || ""}</span>`;
         } else {
           const p = state.personas.find(x => x.id === m.sender) || state.personas[0];
+          const monoHtml = m.monologue ? `<div class="msg-monologue">${escapeHtml(m.monologue)}</div>` : "";
           row.className = "msg-row ai";
-          row.innerHTML = `<div class="msg-avatar" style="background:${p.color};">${escapeHtml(p.avatar)}</div><div class="msg-content"><div class="msg-sender">${escapeHtml(p.name)}</div><div class="msg-bubble">${escapeHtml(m.text)}</div></div><span class="msg-time">${m.time || ""}</span>`;
+          row.innerHTML = `<div class="msg-avatar" style="background:${p.color};">${escapeHtml(p.avatar)}</div><div class="msg-content"><div class="msg-sender">${escapeHtml(p.name)}</div><div class="msg-bubble">${escapeHtml(m.text)}${monoHtml}</div></div><span class="msg-time">${m.time || ""}</span>`;
         }
         box.appendChild(row);
       });
       box.scrollTop = box.scrollHeight; renderHeader();
     }
     function handleKey(e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
-    function pickRandomParticipants() {
+
+    function pickParticipantsForChannel(ch) {
+      if (ch !== "group") {
+        const single = state.personas.find(x => x.id === ch);
+        return single ? [single] : [state.personas[0]];
+      }
       const s = [...state.personas].sort(() => Math.random() - 0.5);
       const r = Math.random();
       return s.slice(0, r < 0.25 ? 1 : (r < 0.75 ? 2 : 3));
     }
+
     function generateSimulatedReply(mood, hasPhoto, chosen) {
       const who = state.userName ? `${state.userName}，` : "";
       const pool = hasPhoto
-        ? { p1: `${who}這張拍得很有感耶！`, p2: `笑死，照片一丟出來我好奇心爆棚！`, p3: `要看懂照片內容記得填 Gemini API Key。` }
-        : { p1: `${who}先深呼吸，我在這～`, p2: `真的假的太扯了吧！`, p3: `先把雜音關掉，你現在心情最大。` };
-      return chosen.map(p => ({ sender: p.id, text: pool[p.id] || pool.p1 }));
+        ? {
+            p1: { text: `${who}這張拍得很有感耶！`, monologue: "盯著照片細節看了兩秒，忍不住想問你當下的心情。" },
+            p2: { text: `笑死，照片一丟出來我好奇心直接爆棚！`, monologue: "手指飛快打字，準備抓著你拷問來龍去脈。" },
+            p3: { text: `要看懂照片內容記得填 Gemini API Key。`, monologue: "推了推眼鏡，默默提醒設定還沒補齊。" }
+          }
+        : {
+            p1: { text: `${who}先深呼吸，我在這～你剛說的我都聽進去了。`, monologue: "把剛倒好的熱茶往你這邊推近一點。" },
+            p2: { text: `真的假的太扯了吧！快跟我講細節！`, monologue: "原本懶洋洋滑手機，看到這句瞬間坐直。" },
+            p3: { text: `先把雜音關掉，現在你的感受最大。`, monologue: "冷靜掃完整段話，決定直接站在你這邊。" }
+          };
+      return chosen.map(p => ({
+        sender: p.id,
+        text: (pool[p.id] || pool.p1).text,
+        monologue: (pool[p.id] || pool.p1).monologue
+      }));
+    }
+
+    // 取得目前房間、最後一次「換話題」分界線之後的最近 12 則有效對話
+    function buildRecentContext(ch) {
+      const chMsgs = getChannelMessages(ch);
+      let startIdx = 0;
+      for (let i = chMsgs.length - 1; i >= 0; i--) {
+        if (chMsgs[i].sender === "topic_reset") {
+          startIdx = i + 1;
+          break;
+        }
+      }
+      return chMsgs
+        .slice(startIdx)
+        .filter(m => m && m.sender !== "system_error" && m.sender !== "topic_reset")
+        .slice(-12)
+        .map(m => {
+          const speaker = m.sender === "user"
+            ? (state.userName || "我")
+            : ((state.personas.find(x => x.id === m.sender) || {}).name || "死黨");
+          const content = [m.photoId ? "[傳了一張照片]" : "", m.text || ""].filter(Boolean).join(" ");
+          return `${speaker}：${content}`;
+        })
+        .join("\n");
     }
 
     async function fetchRealAIReply(userText, mood, photoObj, chosen, retryCount = 0) {
       const model = (state.model || DEFAULT_MODEL).trim();
       const apiKey = (state.apiKey || "").trim();
       const timeLabel = getTimeContextLabel();
-      const orderHint = JSON.stringify(chosen.map(p => ({ sender: p.id, text: "..." })));
-      const prompt = `現在時間是 ${timeLabel}。請嚴格依照目前時段說話，不要在上午或中午提晚餐、宵夜或睡前話題。扮演台灣死黨群組（${chosen.map(p => `${p.id}:${p.name}（${p.style}）`).join(" / ")}）。每人回 15～45 字口語短句，語氣模式 ${mood}。我剛發了${photoObj ? "照片" : ""}${userText ? `：「${userText}」` : ""}。只回傳純 JSON 陣列：${orderHint}`;
+      const isPrivate = state.activeChannel !== "group";
+      const recentHistory = buildRecentContext(state.activeChannel);
+
+      const moodGuide = mood === "1"
+        ? "100%無條件偏心護短、先接住情緒再溫柔順毛，像最懂你的知己"
+        : mood === "2"
+        ? "先共情陪伴，再用輕鬆不說教的方式給一點貼心建議"
+        : "保持死黨默契，但幫你冷靜拆解局勢、點出盲點";
+
+      const modeRule = isPrivate
+        ? `【1對1 私聊模式】目前只有你（${chosen[0].name}）與使用者兩人在專屬私訊房間單獨深聊，語氣更貼近、專注、有專屬感，不要提到其他群組成員。`
+        : `【群組接力對戲模式】角色之間必須「接力互動」：第二位、第三位必須直接接前一位的話吐槽、幫腔或起鬨，禁止各講各的。`;
+
+      const orderHint = JSON.stringify(chosen.map(p => ({
+        sender: p.id,
+        text: "口語回覆短句",
+        monologue: "一句簡短的心理小劇場或微動作旁白"
+      })));
+
+      const prompt = [
+        `現在時間是 ${timeLabel}。請嚴格依照目前時段說話，不要在白天或深夜亂提不合時宜的用餐話題。`,
+        `你正在扮演台灣私密聊天室中的角色：`,
+        chosen.map(p => `- ${p.id}（${p.name}）：${p.style}`).join("\n"),
+        `\n${modeRule}`,
+        `【目前氛圍模式】${moodGuide}`,
+        `\n【最近對話脈絡（最多 12 則）】\n${recentHistory || "（剛開啟新話題）"}`,
+        `\n【話題切換優先權（極重要）】`,
+        `以使用者「最新發出的最後一則訊息」為絕對主軸：若與前文屬同一話題，請延續脈絡深入接梗；若使用者明顯開啟新話題，立刻順著新話題聊，禁止硬扯或回頭追問舊話題。`,
+        `\n【WHIF 高沉浸感寫作要求】`,
+        `1. 口語自然、有情緒起伏，避免制式客服安慰或雞湯金句；每則 text 約 20～55 字。`,
+        `2. 每個角色都必須附上一個 monologue 欄位（12～28 字），寫出當下沒說出口的心理小劇場、眼神或微動作旁白（不需加星號）。`,
+        `3. 最後一位發言者在 text 結尾留一個自然的小追問或互動鉤子，讓話題順暢延續。`,
+        `4. 只回傳純 JSON 陣列，格式嚴格如下：${orderHint}`
+      ].join("\n");
+
       const parts = [{ text: prompt }];
-      if (photoObj && photoObj.base64) parts.push({ inlineData: { mimeType: photoObj.mimeType, data: photoObj.base64 } });
+      if (photoObj && photoObj.base64) {
+        parts.push({ inlineData: { mimeType: photoObj.mimeType, data: photoObj.base64 } });
+      }
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 15000);
@@ -579,7 +798,11 @@
           const parsed = JSON.parse(raw);
           return Array.isArray(parsed) && parsed.length ? parsed : [];
         } catch (e) {
-          return chosen.map((p, i) => ({ sender: p.id, text: i === 0 ? raw.slice(0, 80) : "附議樓上，完全挺你。" }));
+          return chosen.map((p, i) => ({
+            sender: p.id,
+            text: i === 0 ? raw.slice(0, 80) : "附議樓上，完全挺你。",
+            monologue: "默默在心裡替你記上一筆。"
+          }));
         }
       } catch (e) {
         appendSystemError(e.name === "AbortError" ? "[連線逾時] 超過 15 秒未回應，請再試一次" : `[連線錯誤] ${e.message}`);
@@ -598,12 +821,13 @@
       isSending = true;
       const sendBtn = document.getElementById("send-btn");
       if (sendBtn) sendBtn.disabled = true;
+      const targetChannel = state.activeChannel;
 
       try {
         input.value = ""; clearPendingPhoto();
         if (text && CRISIS_KEYWORDS.some(k => text.indexOf(k) !== -1)) document.getElementById("crisis-banner").style.display = "block";
         const today = new Date().toISOString().slice(0, 10);
-        const userMsg = { id: Date.now(), date: today, time: getNowTime(), sender: "user", text };
+        const userMsg = { id: Date.now(), channel: targetChannel, date: today, time: getNowTime(), sender: "user", text };
         if (photo) {
           const pid = `photo_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
           await savePhotoToDB(pid, photo.dataUrl, photo.mimeType).catch(() => {});
@@ -611,7 +835,8 @@
         }
         state.messages.push(userMsg); saveMessages(); renderMessages();
 
-        const mood = document.getElementById("mood-slider").value, chosen = pickRandomParticipants();
+        const mood = document.getElementById("mood-slider").value;
+        const chosen = pickParticipantsForChannel(targetChannel);
         const replies = state.apiKey.trim()
           ? await fetchRealAIReply(text, mood, photo, chosen)
           : generateSimulatedReply(mood, Boolean(photo), chosen);
@@ -623,7 +848,15 @@
           document.getElementById("typing-indicator").innerHTML = `${escapeHtml(p.name)} 正在輸入中 <span class="dots"><span></span><span></span><span></span></span>`;
           await new Promise(r => setTimeout(r, 700));
           document.getElementById("typing-indicator").innerHTML = "";
-          state.messages.push({ id: Date.now() + Math.random(), date: today, time: getNowTime(), sender: p.id, text: rep.text });
+          state.messages.push({
+            id: Date.now() + Math.random(),
+            channel: targetChannel,
+            date: today,
+            time: getNowTime(),
+            sender: p.id,
+            text: rep.text,
+            monologue: rep.monologue || ""
+          });
           saveMessages(); renderMessages();
         }
       } finally {
@@ -635,7 +868,10 @@
 
     function checkAnniversary() {
       const md = new Date().toISOString().slice(5, 10), full = new Date().toISOString().slice(0, 10);
-      anniversaryRecords = state.messages.filter(m => m && m.date && m.date.slice(5, 10) === md && m.date !== full && m.sender !== "system_error");
+      anniversaryRecords = state.messages.filter(m =>
+        m && m.date && m.date.slice(5, 10) === md && m.date !== full &&
+        m.sender !== "system_error" && m.sender !== "topic_reset"
+      );
       const b = document.getElementById("memory-banner");
       if (!anniversaryRecords.length) { b.style.display = "none"; return; }
       b.style.display = "flex";
@@ -696,7 +932,7 @@
       localStorage.setItem("echo_username", state.userName); localStorage.setItem("echo_room", state.roomName);
       localStorage.setItem("echo_apikey", state.apiKey); localStorage.setItem("echo_model", state.model);
       localStorage.setItem("echo_events", JSON.stringify(state.events)); localStorage.setItem("echo_personas", JSON.stringify(state.personas));
-      renderHeader(); renderEventBanner(); renderMessages(); closeModal("settings-modal"); alert("已儲存！");
+      renderRoomTabs(); renderHeader(); renderEventBanner(); renderMessages(); closeModal("settings-modal"); alert("已儲存！");
     }
     async function exportBackup() {
       const photos = await getAllPhotosFromDB().catch(() => []);
@@ -717,7 +953,7 @@
           if (data.roomName) state.roomName = data.roomName;
           if (typeof data.userName === "string") state.userName = data.userName;
           if (Array.isArray(data.events)) state.events = data.events;
-          saveMessages(); await hydratePhotoCache(); renderHeader(); renderEventBanner(); renderMessages(); alert("還原完成！");
+          saveMessages(); await hydratePhotoCache(); renderRoomTabs(); renderHeader(); renderEventBanner(); renderMessages(); alert("還原完成！");
         } catch (err) { alert("檔案格式不正確"); }
       };
       r.readAsText(file);
