@@ -153,7 +153,7 @@
     .msg-avatar { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
     .msg-content { display: flex; flex-direction: column; gap: 4px; }
     .msg-sender { font-size: 11px; color: var(--text-muted); padding-left: 4px; }
-    .msg-bubble { background: var(--bg-bubble-ai); padding: 10px 14px; border-radius: 16px; border-top-left-radius: 4px; font-size: 14px; line-height: 1.5; word-break: break-word; }
+    .msg-bubble { background: var(--bg-bubble-ai); padding: 10px 14px; border-radius: 16px; border-top-left-radius: 4px; font-size: 14px; line-height: 1.5; word-break: break-word; white-space: pre-wrap; }
     .msg-row.user .msg-bubble { background: var(--bg-bubble-user); border-radius: 16px; border-top-right-radius: 4px; color: #fff; }
     /* WHIF 式心理小劇場／動作旁白 */
     .msg-monologue {
@@ -181,7 +181,7 @@
 
     footer { background: var(--bg-card); padding: 8px 12px var(--safe-bottom-pad); border-top: 1px solid var(--border); display: flex; gap: 8px; align-items: flex-end; }
     #photo-btn { background: #262a38; border: 1px solid var(--border); color: var(--text-main); border-radius: 50%; width: 40px; height: 40px; font-size: 17px; cursor: pointer; flex-shrink: 0; }
-    #user-input { flex: 1; background: #11131b; border: 1px solid var(--border); color: var(--text-main); border-radius: 18px; padding: 10px 14px; font-size: 15px; resize: none; max-height: 100px; outline: none; line-height: 1.4; }
+    #user-input { flex: 1; background: #11131b; border: 1px solid var(--border); color: var(--text-main); border-radius: 18px; padding: 10px 14px; font-size: 15px; resize: none; max-height: 130px; outline: none; line-height: 1.4; }
     #send-btn { background: var(--accent); color: #0f1117; border: none; border-radius: 50%; width: 40px; height: 40px; font-size: 16px; font-weight: bold; cursor: pointer; flex-shrink: 0; }
     #send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
@@ -397,7 +397,7 @@
       roomName: localStorage.getItem("echo_room") || "深夜秘密小群組",
       apiKey: localStorage.getItem("echo_apikey") || "",
       model: localStorage.getItem("echo_model") || DEFAULT_MODEL,
-      activeChannel: localStorage.getItem("echo_channel") || "group", // "group" | "p1" | "p2" | "p3"
+      activeChannel: localStorage.getItem("echo_channel") || "group",
       events: safeJsonParse(localStorage.getItem("echo_events"), []),
       personas: safeJsonParse(localStorage.getItem("echo_personas"), JSON.parse(JSON.stringify(DEFAULT_PERSONAS))),
       messages: safeJsonParse(localStorage.getItem("echo_msgs"), [])
@@ -706,7 +706,7 @@
       }));
     }
 
-    // 取得目前房間、最後一次「換話題」分界線之後的最近 12 則有效對話
+    // 取得目前房間、最後一次「換話題」分界線之後的最近 12 則有效對話（舊長文自動適度濃縮，最新一則完整保留）
     function buildRecentContext(ch) {
       const chMsgs = getChannelMessages(ch);
       let startIdx = 0;
@@ -716,18 +716,55 @@
           break;
         }
       }
-      return chMsgs
+      const recent = chMsgs
         .slice(startIdx)
         .filter(m => m && m.sender !== "system_error" && m.sender !== "topic_reset")
-        .slice(-12)
-        .map(m => {
+        .slice(-12);
+
+      return recent
+        .map((m, idx) => {
           const speaker = m.sender === "user"
             ? (state.userName || "我")
             : ((state.personas.find(x => x.id === m.sender) || {}).name || "死黨");
-          const content = [m.photoId ? "[傳了一張照片]" : "", m.text || ""].filter(Boolean).join(" ");
+          const isLatest = idx === recent.length - 1;
+          let txt = m.text || "";
+          if (!isLatest && txt.length > 180) {
+            txt = txt.slice(0, 180) + "…（前文略）";
+          }
+          const content = [m.photoId ? "[傳了一張照片]" : "", txt].filter(Boolean).join(" ");
           return `${speaker}：${content}`;
         })
         .join("\n");
+    }
+
+    // 損毀 JSON 安全搶救解析器，絕不把原始括號印到氣泡上
+    function parseSafeAIReplies(raw, chosen) {
+      const cleaned = String(raw || "").replace(/```json|```/g, "").trim();
+      try {
+        const parsed = JSON.parse(cleaned);
+        if (Array.isArray(parsed) && parsed.length) {
+          return parsed.map((item, idx) => ({
+            sender: item?.sender || (chosen[idx] || chosen[0]).id,
+            text: String(item?.text || "").trim() || "我剛認真看完了，你先喘口氣。",
+            monologue: String(item?.monologue || "").trim()
+          }));
+        }
+      } catch (e) {
+        const textMatches = [...cleaned.matchAll(/"text"\s*:\s*"([^"\n]*)/g)].map(m => m[1].trim()).filter(Boolean);
+        const monoMatches = [...cleaned.matchAll(/"monologue"\s*:\s*"([^"\n]*)/g)].map(m => m[1].trim());
+        if (textMatches.length) {
+          return chosen.map((p, i) => ({
+            sender: p.id,
+            text: textMatches[i] || "我先把你說的記在心裡，你繼續說。",
+            monologue: monoMatches[i] || "怕漏掉你剛提到的細節，正專心看著。"
+          }));
+        }
+      }
+      return chosen.map(p => ({
+        sender: p.id,
+        text: "剛剛訊號好像閃了一下，你再跟我說一次？",
+        monologue: "低頭看了一眼螢幕，等網路穩一點再回你。"
+      }));
     }
 
     async function fetchRealAIReply(userText, mood, photoObj, chosen, retryCount = 0) {
@@ -735,6 +772,7 @@
       const apiKey = (state.apiKey || "").trim();
       const timeLabel = getTimeContextLabel();
       const isPrivate = state.activeChannel !== "group";
+      const isLongText = (userText || "").length >= 120;
       const recentHistory = buildRecentContext(state.activeChannel);
 
       const moodGuide = mood === "1"
@@ -747,9 +785,13 @@
         ? `【1對1 私聊模式】目前只有你（${chosen[0].name}）與使用者兩人在專屬私訊房間單獨深聊，語氣更貼近、專注、有專屬感，不要提到其他群組成員。`
         : `【群組接力對戲模式】角色之間必須「接力互動」：第二位、第三位必須直接接前一位的話吐槽、幫腔或起鬨，禁止各講各的。`;
 
+      const lengthRule = isLongText
+        ? `【長文回應規則】使用者剛打了一段較長的內容，請務必完整消化：先精準點出其中 1 個最核心的情緒痛點或細節，再展開回應（每則 text 可寫到 45～95 字），切勿敷衍帶過。`
+        : `【短句節奏】每則 text 約 20～55 字口語短句，避免制式客服安慰或雞湯金句。`;
+
       const orderHint = JSON.stringify(chosen.map(p => ({
         sender: p.id,
-        text: "口語回覆短句",
+        text: "口語回覆內容",
         monologue: "一句簡短的心理小劇場或微動作旁白"
       })));
 
@@ -763,10 +805,10 @@
         `\n【話題切換優先權（極重要）】`,
         `以使用者「最新發出的最後一則訊息」為絕對主軸：若與前文屬同一話題，請延續脈絡深入接梗；若使用者明顯開啟新話題，立刻順著新話題聊，禁止硬扯或回頭追問舊話題。`,
         `\n【WHIF 高沉浸感寫作要求】`,
-        `1. 口語自然、有情緒起伏，避免制式客服安慰或雞湯金句；每則 text 約 20～55 字。`,
+        `1. ${lengthRule}`,
         `2. 每個角色都必須附上一個 monologue 欄位（12～28 字），寫出當下沒說出口的心理小劇場、眼神或微動作旁白（不需加星號）。`,
         `3. 最後一位發言者在 text 結尾留一個自然的小追問或互動鉤子，讓話題順暢延續。`,
-        `4. 只回傳純 JSON 陣列，格式嚴格如下：${orderHint}`
+        `4. 嚴格輸出合法 JSON 陣列，所有字串內勿使用未跳脫的雙引號：${orderHint}`
       ].join("\n");
 
       const parts = [{ text: prompt }];
@@ -775,12 +817,18 @@
       }
 
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
+      const timer = setTimeout(() => controller.abort(), 18000);
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-          body: JSON.stringify({ contents: [{ parts }] }),
+          body: JSON.stringify({
+            contents: [{ parts }],
+            generationConfig: {
+              responseMimeType: "application/json",
+              maxOutputTokens: 700
+            }
+          }),
           signal: controller.signal
         });
         const data = await res.json().catch(() => ({}));
@@ -793,19 +841,10 @@
           appendSystemError(`[API 錯誤 ${res.status}] ${data?.error?.message || res.statusText}`);
           return [];
         }
-        const raw = (data?.candidates?.[0]?.content?.parts?.[0]?.text || "").replace(/```json|```/g, "").trim();
-        try {
-          const parsed = JSON.parse(raw);
-          return Array.isArray(parsed) && parsed.length ? parsed : [];
-        } catch (e) {
-          return chosen.map((p, i) => ({
-            sender: p.id,
-            text: i === 0 ? raw.slice(0, 80) : "附議樓上，完全挺你。",
-            monologue: "默默在心裡替你記上一筆。"
-          }));
-        }
+        const raw = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        return parseSafeAIReplies(raw, chosen);
       } catch (e) {
-        appendSystemError(e.name === "AbortError" ? "[連線逾時] 超過 15 秒未回應，請再試一次" : `[連線錯誤] ${e.message}`);
+        appendSystemError(e.name === "AbortError" ? "[連線逾時] 超過 18 秒未回應，請再試一次" : `[連線錯誤] ${e.message}`);
         return [];
       } finally {
         clearTimeout(timer);
